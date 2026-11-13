@@ -1,6 +1,13 @@
 # HƯỚNG DẪN QUẢN TRỊ DỰ ÁN QUA MYSQL DATABASE
 
-Tệp hướng dẫn giúp bạn tự **Thêm**, **Sửa**, **Xóa** dự án và **Album Ảnh** trong Database một cách dễ dàng và tiện lợi. Website sẽ tự động lấy dữ liệu từ MySQL và hiển thị chuẩn hóa layout.
+> **TÀI LIỆU CŨ — KHÔNG DÙNG CHO PRODUCTION.**
+> Website production (Vibe Host, `tissolar.vn`) quản lý Dự án, Sản phẩm và Danh mục qua **Admin CMS tại `/admin`**.
+> Ghi SQL trực tiếp vào DB production sẽ bỏ qua kiểm tra quyền, audit log và quản lý ảnh Cloudinary
+> (cột `project_images.storage_key`), có thể để lại ảnh mồ côi hoặc tham chiếu hỏng.
+> Các câu SQL dưới đây chỉ dùng để tham khảo cấu trúc bảng hoặc thao tác trên **DB disposable cục bộ**
+> (xem [docs/maintenance-and-test-safety.md](../docs/maintenance-and-test-safety.md)).
+
+Tệp này mô tả cách **Thêm**, **Sửa**, **Xóa** dự án và **Album Ảnh** bằng SQL trên DB thử nghiệm. Website đọc dữ liệu từ MySQL và hiển thị theo layout chuẩn.
 
 ---
 
@@ -102,9 +109,16 @@ DELETE FROM project_images WHERE id = 5;
 
 ---
 
-## 5. RE-INIT DATABASE NHANH QUA LỆNH NODE
-Trong thư mục dự án, bạn cũng có thể mở Terminal và gõ:
-```bash
-npm run db:init
+## 5. KHỞI TẠO LẠI DATABASE DISPOSABLE (CHỈ MÁY CỤC BỘ)
+
+`npm run db:init` **xóa các bảng nội dung rồi nạp lại** cấu trúc và dữ liệu mẫu từ `sql/schema.sql`.
+Tuyệt đối không chạy với DB production. Script tự từ chối nếu không thỏa toàn bộ điều kiện:
+`MAINTENANCE_MODE=disposable`, `NODE_ENV` khác `production`, `MYSQL_HOST` là `127.0.0.1`/`::1`,
+`MYSQL_PORT` khác `3306`, `MYSQL_DATABASE` dạng `solar_shop_disposable_<tên>`,
+`MYSQL_USER` dạng `tiscms_disposable_<tên>`, và tham số xác nhận đúng tên DB:
+
+```text
+npm run db:init -- --confirm=init:solar_shop_disposable_<tên>
 ```
-Lệnh này sẽ tự động đọc file `sql/schema.sql` và nạp lại toàn bộ cấu trúc & dữ liệu mẫu vào MySQL.
+
+Chi tiết đầy đủ ở [docs/maintenance-and-test-safety.md](../docs/maintenance-and-test-safety.md).

@@ -2,7 +2,7 @@
 
 The customer selected Vibe Host Basic. The application is deployed from
 `main`, and the acceptance evidence below was collected against Vibe Host
-version 6 on 2026-10-20. The older VPS/systemd/Nginx runbooks apply only if a
+version 6 on 2026-10-20; see the status update below for later releases. The older VPS/systemd/Nginx runbooks apply only if a
 VPS is chosen instead. Do not combine their `/srv/tiscms` paths or localhost
 MySQL assumptions with Vibe Host settings.
 
@@ -29,8 +29,25 @@ MySQL assumptions with Vibe Host settings.
 
 Remaining launch work: provision the validated production Cloudinary variables,
 complete SMTP configuration, remove temporary bootstrap environment names,
-then delete the temporary Adminer website and the redundant `tissolar-mysql`
+then delete the temporary Adminer website and the redundant `tissolar_mysql`
 database after the external backup is retained.
+
+## Status update — 2026-11-13 (read from Vibe Host, not re-accepted)
+
+- The website is online at **version 8**, last deployed 2026-11-10 10:06 from
+  `main`. Verify in the deployment history which commit that release contains
+  and whether it was triggered by the webhook before marking automatic
+  deployment as working.
+- Source changes after `f5cf727`: the Long Hai project is hidden as `draft` in
+  the fallback data and in the seed `sql/schema.sql`; the logo, footer map embed
+  and solar-panel price display were updated. Seed changes do not alter the
+  production DB. If Long Hai is also set to `draft` in production, the baseline
+  stays 8 project rows (one of them draft), not 7.
+- Both `tissolar.vn` and `www.tissolar.vn` remain active with TLS.
+- Still pending: Vibe Host reports `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` and
+  `SMTP_REPLY_TO` as unconfigured; the temporary Adminer website
+  `tissolar-db-import` is still online. Cloudinary variables were not
+  re-checked in this update.
 
 ## Source and build
 

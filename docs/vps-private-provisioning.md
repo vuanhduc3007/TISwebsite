@@ -200,7 +200,9 @@ Public/browser DB acceptance và migration/import cần checkpoint riêng.
   UTC anchor explicit chỉ để format calendar components; `date_display` override giữ nguyên.
 - Regression UTC/Asia/Ho_Chi_Minh/America/Los_Angeles, leap day, invalid date, reject
   instant strings và mocked pool (không DB). Không rewrite production fields/timezone.
-- Maps source footer hiện là `https://maps.google.com/maps?...&output=embed`. CSP thêm
+- Maps source footer lúc checkpoint là `https://maps.google.com/maps?...&output=embed`;
+  từ commit `68310d7` đổi sang `https://maps.google.com/maps/embed?origin=mfe&pb=...`
+  (cùng origin, CSP không đổi). CSP thêm
   **chỉ** `frame-src https://maps.google.com`; giữ frame-ancestors/object-src none,
   không wildcard, không strict nonce trong checkpoint này. Browser/redirect acceptance
   chưa chạy: nếu Google redirect sang origin khác, review đúng origin trước thêm;
@@ -220,7 +222,8 @@ lấy giá trị từ chat. Không `cat`/printenv/systemctl show Environment/`ps
 PID1 đọc root0600 EnvironmentFile, runtime user không cần quyền đọc file.
 Danh sách required keys ở `infrastructure-readiness.md` section 5. Chưa có non-root
 MySQL app user/import/SMTP/proxy real secret/HSTS acceptance: service **NOT RUN**.
-Checker hiện yêu cầu production `solar_shop`, real complete config và HSTS; không
+Checker yêu cầu DB nằm trong `scripts/production-database-targets.mjs` (VPS dùng
+`solar_shop`), real complete config và HSTS; không
 đổi flag/bypass chỉ để start private service. HSTS sẽ cần build lại sau TLS checkpoint,
 không enable=true ở build private chỉ để làm checker PASS.
 

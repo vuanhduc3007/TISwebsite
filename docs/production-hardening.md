@@ -11,7 +11,7 @@ must not be reused for future acceptance checks.
 ## 1. Verified source changes
 
 - Nodemailer pinned to 10.0.16; requires Node >=20. The project runtime gate is
-  Node >=22.20.0. Choose a currently security-patched, supported Node LTS on the
+  Node >=22.23.3 <23 (`package.json` engines; `.nvmrc` pins 22.23.3). Choose a currently security-patched, supported Node LTS on the
   deployment host rather than treating this minimum as the recommended latest.
 - Transitive overrides pin sharp 0.35.5 and source-map-js 1.2.2. Revisit these
   pins during dependency updates; do not let them prevent future security fixes.
@@ -107,6 +107,17 @@ database exposure has been inspected/changed by the offline config check.
 
 Next.js App Router does not expose a trustworthy socket peer to these handlers.
 A user-supplied X-Forwarded-For header alone cannot authenticate the sender.
+
+Two modes exist (`src/lib/admin/client-ip.ts`):
+
+- `TRUSTED_PROXY_MODE=token` (default; VPS/Nginx): the contract below applies.
+- `TRUSTED_PROXY_MODE=vibe-host` (current production): requires
+  `TRUSTED_PROXY_IP_HEADER=x-real-ip` and NO `TRUSTED_PROXY_SECRET`, because the
+  managed ingress forwards `X-Real-IP` but cannot inject a custom token. Valid
+  only while the container has no direct public-origin path. See
+  [vibe-host-git-deployment.md](vibe-host-git-deployment.md).
+
+Token mode contract:
 
 - App: TRUSTED_PROXY_IP_HEADER=x-real-ip and a NEW random TRUSTED_PROXY_SECRET.
 - Proxy: OVERWRITE x-real-ip with one independently established client address,

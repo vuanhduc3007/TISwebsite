@@ -20,8 +20,10 @@ bootstrap-only and must not be rerun. The guarded recovery command is
 `npm run admin:recover-owner`; it must be run only at a separately approved
 production recovery checkpoint, after verifying the backup and target database.
 
-Set `MYSQL_DATABASE=solar_shop`, `CONFIRM_ADMIN_PASSWORD_RESET=solar_shop`,
-`ADMIN_EMAIL` to the existing active owner's email, and a new 12–256 character
+Set `MYSQL_DATABASE` to the approved production database for that deployment
+(Vibe Host: `cong_ty_co_phan_thuong_mai_va_dich_vu_ti`; VPS: `solar_shop`; see
+`scripts/production-database-targets.mjs`), `CONFIRM_ADMIN_PASSWORD_RESET` to
+exactly the same value, `ADMIN_EMAIL` to the existing active owner's email, and a new 12–256 character
 `ADMIN_RECOVERY_PASSWORD` in a temporary, Git-ignored environment. Never pass
 the password as a CLI argument or put it in source. The command refuses a
 missing/ambiguous owner, missing bootstrap audit or migration, or a second recovery for the same
@@ -38,12 +40,14 @@ not connect to a database.
 - `MYSQL_SSL=true` for a remote database; provide `MYSQL_SSL_CA` when the provider requires its CA.
 - `SESSION_SECRET`: long random secret.
 - `AUDIT_HASH_SECRET`: separate long random secret.
-- `TRUSTED_PROXY_IP_HEADER`: only a client-IP header that the trusted edge overwrites (normally `x-forwarded-for`).
+- Trusted proxy (production login/contact/Admin mutations fail closed without it):
+  - Vibe Host: `TRUSTED_PROXY_MODE=vibe-host`, `TRUSTED_PROXY_IP_HEADER=x-real-ip`, and **no** `TRUSTED_PROXY_SECRET`.
+  - VPS/Nginx: `TRUSTED_PROXY_MODE=token`, `TRUSTED_PROXY_IP_HEADER=x-real-ip` (or another single-address header the edge overwrites), and a distinct 32–256 character `TRUSTED_PROXY_SECRET` injected by the proxy as `X-TIS-Proxy-Token`. See `docs/production-hardening.md`.
 - `MEDIA_PROVIDER=cloudinary`.
-- `MEDIA_STORAGE_PREFIX`: a server-owned namespace; use different prefixes for test/staging and production.
+- `MEDIA_STORAGE_PREFIX=tiscms-production` (required exactly by `npm run production:config-check`); test/staging must use a different prefix.
 - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`.
 - `ENABLE_HSTS=true` only after HTTPS is verified on the domain and every subdomain.
-- Valid `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, and `CONTACT_EMAIL`; set `SMTP_SECURE=true` for implicit TLS when needed.
+- Valid `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, a verified sender `SMTP_FROM`, and `CONTACT_EMAIL` (both `SMTP_FROM` and `CONTACT_EMAIL` are required in production; `SMTP_REPLY_TO` is optional); set `SMTP_SECURE=true` for implicit TLS when needed.
 
 Local development may use `MEDIA_PROVIDER=local`; uploads then go to `public/images/admin-uploads`. This mode is intentionally rejected in production.
 

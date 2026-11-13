@@ -18,7 +18,7 @@ Các template dùng `example.invalid` (domain dành cho ví dụ), không phải
 
 | Package/service | Vai trò / điều kiện |
 |---|---|
-| Supported patched Node 22 LTS + npm | Gần runtime đã test; project minimum 22.20.0 không phải bản patch khuyến nghị. Pin version đã kiểm thử ở provisioning |
+| Supported patched Node 22 LTS + npm | Gần runtime đã test; project yêu cầu `>=22.23.3 <23` (`.nvmrc` 22.23.3); vẫn kiểm tra bản patch mới nhất khi provision. Pin version đã kiểm thử ở provisioning |
 | Nginx >=1.19.4 | TLS, Host allowlist, header overwrite, request/body limits, private upstream |
 | MySQL server/client 8.x, mysqldump | Chọn nhánh còn security support. MySQL 8.4 LTS cần restore/compatibility clone trước chọn; không thay bằng MariaDB |
 | systemd / journald | Một service `tiscms.service`, restart/backoff, reboot startup và logs |

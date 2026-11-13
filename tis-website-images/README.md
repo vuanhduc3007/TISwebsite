@@ -1,7 +1,9 @@
 # TIS website images — extracted from Company Profile
 
 Pulled from `Profile_TIS__file_xem_online_.pdf` and cleaned up (color-corrected, transparency
-fixed where the PDF used a mask). Organized into 4 folders:
+fixed where the PDF used a mask). Organized into the 4 folders below. Two later
+additions are not described in detail: `hand_crop/` (11 manually cropped images —
+apply the same attribution/license checks as their source folder) and `Picture.jpg`.
 
 ## project-photos/ (19 images) — safe to use, these are TIS's own work
 Real jobsite photos: Chợ Kim Tân, Chợ Trung Tâm Huyện Thuận Thành, Chợ Đầu Mối Ngã Tư Dâu —
