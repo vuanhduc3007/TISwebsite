@@ -2,8 +2,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { IconArrowUpRight } from "@tabler/icons-react";
 import styles from "./contact-field-note.module.css";
+import { getCompanyInfo } from "@/lib/site-content-repository";
+import { telHref } from "@/lib/company-settings-contract";
 
-export function ContactFieldNote() {
+export async function ContactFieldNote() {
+  const company = await getCompanyInfo();
   return (
     <section
       id="contact"
@@ -44,8 +47,8 @@ export function ContactFieldNote() {
               <p className={styles.actionLabel}>Hotline tư vấn</p>
               <span className={styles.statusDot} aria-hidden="true" />
             </div>
-            <a className={styles.phone} href="tel:0988761315">
-              0988 761 315
+            <a className={styles.phone} href={telHref(company.hotline)}>
+              {company.hotline}
             </a>
             <p className={styles.actionDescription}>
               Trao đổi trực tiếp để bắt đầu từ đúng bài toán của công trình.

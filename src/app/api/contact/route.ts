@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import nodemailer from "nodemailer";
 import { consumeRateLimit } from "@/lib/admin/rate-limit";
-import { getRequestIp } from "@/lib/admin/request";
+import { getRequestIp, hashSensitiveValue } from "@/lib/admin/request";
 import { TrustedProxyError } from "@/lib/admin/client-ip";
 import { getSmtpConfiguration } from "@/lib/smtp-config";
+import { saveContactMessage, setContactEmailStatus } from "@/lib/contact-messages";
 
 const MAX_BODY_BYTES = 20_000;
 
@@ -71,9 +72,14 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Thông tin liên hệ không hợp lệ." }, { status: 400 });
     }
 
-    // --- Configure transporter ---
-    const smtp = getSmtpConfiguration(process.env);
-    const transporter = nodemailer.createTransport(smtp.transport);
+    // --- Save to the admin inbox first, so a request is never lost when
+    // email delivery is unavailable or not configured yet. ---
+    let savedId: number | null = null;
+    try {
+      savedId = await saveContactMessage({ name, phone, need, ipHash: hashSensitiveValue(ip) });
+    } catch (saveError) {
+      console.error("[contact API] inbox save failed", { code: saveError && typeof saveError === "object" && "code" in saveError ? String(saveError.code) : undefined });
+    }
 
     // --- Build email ---
     const safeName = name.replace(/[\r\n]+/g, " ");
@@ -112,14 +118,24 @@ export async function POST(request: Request) {
     const text = `Yêu cầu liên hệ mới từ website TIS\n\nHọ và tên: ${safeName}\nSố điện thoại: ${phone}\nNhu cầu:\n${need}`;
 
     // --- Send ---
-    await transporter.sendMail({
-      from: { name: "TIS Website", address: smtp.from },
-      to: smtp.to,
-      replyTo: smtp.replyTo,
-      subject,
-      text,
-      html,
-    });
+    try {
+      const smtp = getSmtpConfiguration(process.env);
+      const transporter = nodemailer.createTransport(smtp.transport);
+      await transporter.sendMail({
+        from: { name: "TIS Website", address: smtp.from },
+        to: smtp.to,
+        replyTo: smtp.replyTo,
+        subject,
+        text,
+        html,
+      });
+      if (savedId) await setContactEmailStatus(savedId, "sent").catch(() => undefined);
+    } catch (mailError) {
+      if (savedId) await setContactEmailStatus(savedId, "failed").catch(() => undefined);
+      // Saved in the inbox: the visitor's request is safe even without email.
+      if (!savedId) throw mailError;
+      console.error("[contact API] email not sent; message kept in admin inbox", { name: mailError && typeof mailError === "object" && "name" in mailError ? String(mailError.name) : "Error" });
+    }
 
     return NextResponse.json({ success: true });
   } catch (err) {

@@ -2,8 +2,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { navigation } from "@/content/site";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { getCompanyInfo } from "@/lib/site-content-repository";
+import { telHref } from "@/lib/company-settings-contract";
 
-export function SiteHeader() {
+export async function SiteHeader() {
+  const company = await getCompanyInfo();
   return (
     <header className="site-header">
       <div className="site-shell flex h-[72px] items-center justify-between gap-4">
@@ -20,7 +23,7 @@ export function SiteHeader() {
         </nav>
 
         <div className="hidden items-center gap-3 lg:flex">
-          <a href="tel:0988761315" className="nav-link text-[var(--accent)] font-bold">0988 761 315</a>
+          <a href={telHref(company.hotline)} className="nav-link text-[var(--accent)] font-bold">{company.hotline}</a>
           <ThemeToggle />
           <Link className="button-primary button-small" href="/contact">
             Liên hệ
@@ -37,7 +40,7 @@ export function SiteHeader() {
                   {item.label}
                 </Link>
               ))}
-              <a href="tel:0988761315">0988 761 315</a>
+              <a href={telHref(company.hotline)}>{company.hotline}</a>
             </nav>
           </details>
         </div>

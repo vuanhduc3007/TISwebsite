@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { AboutBlueprintHero } from "@/components/about-blueprint-hero";
 import styles from "./about.module.css";
-import { company, vision, mission, coreValues, workforce, pillars, serviceLines } from "@/content/company";
+import { getCompanyInfo } from "@/lib/site-content-repository";
+import { telHref } from "@/lib/company-settings-contract";
+import { vision, mission, coreValues, workforce, pillars, serviceLines } from "@/content/company";
 import { IconBulb, IconDiamond, IconEye, IconHeartHandshake, IconHeart, IconTarget } from "@tabler/icons-react";
 import Link from "next/link";
 
@@ -17,7 +19,8 @@ const valueIcons = {
   "Trách nhiệm xã hội": IconHeart,
 } as const;
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const company = await getCompanyInfo();
   return (
     <main>
       <AboutBlueprintHero
@@ -62,7 +65,7 @@ export default function AboutPage() {
             <div className="grid grid-cols-[8rem_1fr] gap-2">
               <dt className="text-[var(--ink-muted)] font-medium">Hotline</dt>
               <dd>
-                <Link href={`tel:${company.hotline.replace(/\s+/g, '')}`} className="text-[var(--accent)] hover:underline">
+                <Link href={telHref(company.hotline)} className="text-[var(--accent)] hover:underline">
                   {company.hotline}
                 </Link>
               </dd>

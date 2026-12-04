@@ -34,6 +34,62 @@ variables afterward. Verify the audit, login, and session revocation before
 resuming the rollout. Unit tests run with `npm run test:admin-recovery` and do
 not connect to a database.
 
+The recovery is one-time per owner: after it succeeds, a later forgotten
+password must be reset by another owner in `/admin/users`, or the owner changes
+it themselves in `/admin/account` while still logged in. Create a second owner
+account early so this situation does not recur.
+
+## Vibe Host: migration 002 and owner recovery via the temporary endpoint
+
+The Vibe Host database has no external connection, so the CLI commands above
+cannot reach it. `POST /api/internal/maintenance` runs the same guarded logic
+inside the deployed app. It returns 404 unless `ADMIN_MAINTENANCE_TOKEN`
+(32–256 random characters) is set, and `production:config-check` reports
+BLOCKED while that token remains.
+
+1. Confirm the latest automatic MySQL backup in Vibe Host succeeded.
+2. In Vibe Host environment settings, add (yourself, never in chat or Git):
+   - `ADMIN_MAINTENANCE_TOKEN`: a new random value.
+   - For owner recovery only: `ADMIN_EMAIL` (existing owner email),
+     `ADMIN_RECOVERY_PASSWORD` (new 12–256 character password) and
+     `CONFIRM_ADMIN_PASSWORD_RESET=cong_ty_co_phan_thuong_mai_va_dich_vu_ti`.
+3. Deploy the commit containing the endpoint, then run from your own terminal:
+
+   ```text
+   curl -X POST https://tissolar.vn/api/internal/maintenance -H "Authorization: Bearer <token>" -H "Content-Type: application/json" -d "{\"action\":\"migrate-content\"}"
+   curl -X POST https://tissolar.vn/api/internal/maintenance -H "Authorization: Bearer <token>" -H "Content-Type: application/json" -d "{\"action\":\"recover-owner\"}"
+   ```
+
+   Expected: `{"ok":true,"status":"applied","seededSupportTopics":6}` (or
+   `already_applied`) and `{"ok":true,"status":"owner_password_recovered"}`.
+   A refusal returns a code such as `OWNER_NOT_UNIQUE_ACTIVE_MATCH`
+   (email does not match the single active owner) without changing data.
+4. Log in at `/admin/login` with the new password. Check `/admin/audit-logs`
+   for `content_migration` and `owner_password_recovery`.
+5. Remove `ADMIN_MAINTENANCE_TOKEN`, `ADMIN_EMAIL`, `ADMIN_RECOVERY_PASSWORD`
+   and `CONFIRM_ADMIN_PASSWORD_RESET` from Vibe Host and redeploy. Delete the
+   route `src/app/api/internal/maintenance` in a follow-up commit.
+
+Migration `002_admin_content` only adds `contact_messages`, `support_topics`
+and `site_settings` (`CREATE TABLE IF NOT EXISTS`), seeds the six built-in
+support topics when that table is empty, then records the version. It is safe
+to repeat. Until it runs, public pages use built-in content and the new admin
+screens show a "migration pending" notice; contact requests still try email.
+
+## Admin features
+
+| Screen | Roles | Purpose |
+| --- | --- | --- |
+| `/admin` | owner, editor | Counts, including new contact messages |
+| `/admin/products`, `/admin/projects`, `/admin/categories` | owner, editor (hard delete: owner) | Catalogue and project content |
+| `/admin/support` | owner, editor (delete: owner) | Technical support articles shown on `/news` |
+| `/admin/messages` | owner, editor (delete: owner) | Contact form inbox; saved even when SMTP is missing |
+| `/admin/trash` | owner, editor (hard delete: owner) | Restore soft-deleted products/projects (restored as draft) |
+| `/admin/settings` | owner | Company name, tax code, representative, hotline, email, addresses used across the site |
+| `/admin/account` | owner, editor | Change own password (signs out all of that user's sessions) |
+| `/admin/audit-logs` | owner | Filter by action, resource, actor email and date; 50 per page |
+| `/admin/users` | owner | Create accounts, change role, activate/deactivate, reset password |
+
 ## Required production environment
 
 - Existing `MYSQL_*` and `SMTP_*` variables.

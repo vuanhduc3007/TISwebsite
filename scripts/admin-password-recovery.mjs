@@ -1,5 +1,7 @@
-import { MIGRATION_VERSION } from "./admin-db-utils.mjs";
 import { isApprovedProductionDatabase } from "./production-database-targets.mjs";
+// Kept local (not imported from admin-db-utils.mjs) so the temporary web
+// maintenance route does not bundle the env-file/filesystem helpers.
+const MIGRATION_VERSION = "001_admin_cms";
 
 export class RecoveryRefusal extends Error {
   constructor(code) {

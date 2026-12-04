@@ -3,8 +3,9 @@ import Link from "next/link";
 import { IconArrowUpRight, IconListCheck, IconSun, IconWifi } from "@tabler/icons-react";
 import { AboutBlueprintHero } from "@/components/about-blueprint-hero";
 import { SupportTopicCard } from "@/components/support-topic-card";
-import { company } from "@/content/company";
-import { supportTopics, type SupportCategory, type SupportTopic } from "@/content/support";
+import type { SupportCategory, SupportTopic } from "@/content/support";
+import { getCompanyInfo, getPublishedSupportTopics } from "@/lib/site-content-repository";
+import { telHref } from "@/lib/company-settings-contract";
 
 export const metadata: Metadata = {
   title: "Hỗ trợ kỹ thuật",
@@ -28,8 +29,6 @@ const categoryContent: Record<SupportCategory, {
   }
 };
 
-const solarTopics = supportTopics.filter((topic) => topic.category === "solar");
-const wifiTopics = supportTopics.filter((topic) => topic.category === "wifi");
 
 function SupportCategorySection({ category, topics }: { category: SupportCategory; topics: readonly SupportTopic[] }) {
   const content = categoryContent[category];
@@ -56,7 +55,10 @@ function SupportCategorySection({ category, topics }: { category: SupportCategor
   );
 }
 
-export default function TechnicalSupportPage() {
+export default async function TechnicalSupportPage() {
+  const [company, supportTopics] = await Promise.all([getCompanyInfo(), getPublishedSupportTopics()]);
+  const solarTopics = supportTopics.filter((topic) => topic.category === "solar");
+  const wifiTopics = supportTopics.filter((topic) => topic.category === "wifi");
   return (
     <main>
       <AboutBlueprintHero
@@ -120,7 +122,7 @@ export default function TechnicalSupportPage() {
             <Link className="button-secondary border-black/30 text-black hover:border-black hover:bg-black/10" href="/contact">
               Gửi yêu cầu hỗ trợ <IconArrowUpRight className="ml-2 h-4 w-4" stroke={2} aria-hidden="true" />
             </Link>
-            <a className="text-center text-sm font-extrabold text-black underline decoration-black/30 underline-offset-4 hover:decoration-black" href={`tel:${company.hotline.replace(/\s+/g, "")}`}>
+            <a className="text-center text-sm font-extrabold text-black underline decoration-black/30 underline-offset-4 hover:decoration-black" href={telHref(company.hotline)}>
               {company.hotline}
             </a>
           </div>

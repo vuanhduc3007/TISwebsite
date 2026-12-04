@@ -1,8 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { navigation } from "@/content/site";
+import { getCompanyInfo } from "@/lib/site-content-repository";
+import { telHref } from "@/lib/company-settings-contract";
 
-export function SiteFooter() {
+export async function SiteFooter() {
+  const company = await getCompanyInfo();
   return (
     <footer className="site-footer border-t border-[var(--line)] flex flex-col justify-center py-12">
       <div className="site-shell grid gap-8 md:grid-cols-[1.35fr_.65fr] md:items-start">
@@ -11,16 +14,16 @@ export function SiteFooter() {
             <Image src="/brand/tis-logo-v2.png" alt="TIS" width={140} height={76} className="w-auto h-16 object-contain" />
           </Link>
           <p className="mt-4 max-w-md text-base leading-6 text-[var(--ink-muted)]">
-            Công Ty Cổ Phần Thương Mại Và Dịch Vụ Tin Học Viễn Thông TIS
+            {company.legalNameVN}
           </p>
           <div className="mt-3 grid gap-1 text-base text-[var(--ink-muted)]">
-            <p>Số 22, ngõ 318/80, phố Ngọc Trì, phường Long Biên, Hà Nội</p>
+            <p>{company.hq.address}</p>
             <p>
-              <a href="tel:0988761315" className="hover:text-[var(--accent)] transition-colors">0988 761 315</a>
+              <a href={telHref(company.hotline)} className="hover:text-[var(--accent)] transition-colors">{company.hotline}</a>
               {" "}
               <span className="mx-1 text-[var(--line)]">|</span>
               {" "}
-              <a href="mailto:phanpccc1978@gmail.com" className="hover:text-[var(--accent)] transition-colors">phanpccc1978@gmail.com</a>
+              <a href={`mailto:${company.email}`} className="hover:text-[var(--accent)] transition-colors">{company.email}</a>
             </p>
           </div>
         </div>

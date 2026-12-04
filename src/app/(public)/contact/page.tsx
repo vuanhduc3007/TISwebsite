@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import { ContactBlueprint } from "@/components/contact-blueprint";
-import { company } from "@/content/company";
+import { getCompanyInfo } from "@/lib/site-content-repository";
+import { telHref } from "@/lib/company-settings-contract";
 
 export const metadata: Metadata = {
   title: "Trao đổi cùng Công ty TIS",
   description: "Trao đổi cùng Công ty TIS về công trình, thiết bị và giải pháp CNTT, cơ điện, năng lượng tái tạo."
 };
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const company = await getCompanyInfo();
   return (
     <main>
       <ContactBlueprint
@@ -19,7 +21,7 @@ export default function ContactPage() {
         metrics={[
           { label: company.hq.label, value: company.hq.address, icon: "map-pin", offset: "none" },
           { label: company.office.label, value: company.office.address, icon: "map-pin", offset: "small" },
-          { label: "Hotline", value: company.hotline, icon: "phone", href: `tel:${company.hotline.replace(/\s+/g, "")}`, offset: "large" },
+          { label: "Hotline", value: company.hotline, icon: "phone", href: telHref(company.hotline), offset: "large" },
           { label: "Email", value: company.email, icon: "mail", href: `mailto:${company.email}`, offset: "small" }
         ]}
       />

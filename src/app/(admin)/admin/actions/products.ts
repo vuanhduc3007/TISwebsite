@@ -133,10 +133,32 @@ export async function softDeleteProductAction(id: number) {
   }
   revalidatePath("/products");
   revalidatePath("/admin/products");
+  revalidatePath("/admin/trash");
   redirect("/admin/products?deleted=1");
 }
 
-export async function hardDeleteProductAction(id: number) {
+export async function restoreProductAction(id: number) {
+  const actor = await requireAdminForMutation();
+  const connection = await getDatabasePool().getConnection();
+  try {
+    await connection.beginTransaction();
+    // Restored items stay as drafts so nothing reappears publicly without review.
+    const [result] = await connection.execute<ResultSetHeader>(`UPDATE products SET deleted_at=NULL, status='draft' WHERE id=? AND deleted_at IS NOT NULL`, [id]);
+    if (result.affectedRows !== 1) throw new Error("NOT_FOUND");
+    await writeAuditLog({ actorUserId: actor.id, actorEmail: actor.email, action: "restore", resourceType: "product", resourceId: id }, connection);
+    await connection.commit();
+  } catch (error) {
+    await connection.rollback().catch(() => undefined);
+    throw error;
+  } finally {
+    connection.release();
+  }
+  revalidatePath("/admin/products");
+  revalidatePath("/admin/trash");
+  redirect("/admin/trash?restored=1");
+}
+
+export async function hardDeleteProductAction(id: number, returnTo?: unknown) {
   const actor = await requireAdminForMutation(["owner"]);
   const connection = await getDatabasePool().getConnection();
   const transaction = new MediaTransaction(connection);
@@ -159,5 +181,6 @@ export async function hardDeleteProductAction(id: number) {
   await cleanupDetachedMedia([storageKey]);
   revalidatePath("/products");
   revalidatePath("/admin/products");
-  redirect("/admin/products?deleted=1");
+  revalidatePath("/admin/trash");
+  redirect(returnTo === "trash" ? "/admin/trash?deleted=1" : "/admin/products?deleted=1");
 }

@@ -80,6 +80,10 @@ try {
     if (route.startsWith("/admin")) assert.ok(response.headers.get("cache-control")?.includes("no-store"));
   }
   checks.publicStaticAndSecurityHeaders = true;
+  // Public pages read editable company info and fall back to built-in defaults
+  // when the database is unreachable; the sentinel only ever resets those
+  // sockets. Every guard stage below must still refuse BEFORE touching the DB.
+  const publicPageDatabaseAttempts = databaseAttempts;
   stage = "anonymous Admin redirect";
   const anonymous = await fetch(base + "/admin", { redirect: "manual" });
   assert.equal(anonymous.status, 307);
@@ -104,8 +108,8 @@ try {
   }
   checks.loginProxyGuardAndValidProxyInvalidInput = true;
   stage = "DB connection and log safety";
-  assert.equal(databaseAttempts, 0, "Smoke unexpectedly attempted a DB connection");
-  checks.noDatabaseConnections = true;
+  assert.equal(databaseAttempts, publicPageDatabaseAttempts, "A guard stage unexpectedly attempted a DB connection");
+  checks.noDatabaseConnectionsFromGuards = true;
   for (const key of ["TRUSTED_PROXY_SECRET", "MYSQL_PASSWORD", "SESSION_SECRET", "AUDIT_HASH_SECRET"]) assert.ok(!logs.includes(fixtureEnv[key]), "Secret found in server log");
   checks.noFixtureSecretsInServerLogs = true;
   console.log(JSON.stringify({ result: "PASS", checks, productionDbUsed: false, smtpOrCloudinaryRequests: false }));

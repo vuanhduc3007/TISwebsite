@@ -182,10 +182,32 @@ export async function softDeleteProjectAction(id: number) {
   }
   revalidatePath("/projects");
   revalidatePath("/admin/projects");
+  revalidatePath("/admin/trash");
   redirect("/admin/projects?deleted=1");
 }
 
-export async function hardDeleteProjectAction(id: number) {
+export async function restoreProjectAction(id: number) {
+  const actor = await requireAdminForMutation();
+  const connection = await getDatabasePool().getConnection();
+  try {
+    await connection.beginTransaction();
+    // Restored items stay as drafts so nothing reappears publicly without review.
+    const [result] = await connection.execute<ResultSetHeader>(`UPDATE projects SET deleted_at=NULL, status='draft' WHERE id=? AND deleted_at IS NOT NULL`, [id]);
+    if (result.affectedRows !== 1) throw new Error("NOT_FOUND");
+    await writeAuditLog({ actorUserId: actor.id, actorEmail: actor.email, action: "restore", resourceType: "project", resourceId: id }, connection);
+    await connection.commit();
+  } catch (error) {
+    await connection.rollback().catch(() => undefined);
+    throw error;
+  } finally {
+    connection.release();
+  }
+  revalidatePath("/admin/projects");
+  revalidatePath("/admin/trash");
+  redirect("/admin/trash?restored=1");
+}
+
+export async function hardDeleteProjectAction(id: number, returnTo?: unknown) {
   const actor = await requireAdminForMutation(["owner"]);
   const connection = await getDatabasePool().getConnection();
   const transaction = new MediaTransaction(connection);
@@ -209,5 +231,6 @@ export async function hardDeleteProjectAction(id: number) {
   await cleanupDetachedMedia(storageKeys);
   revalidatePath("/projects");
   revalidatePath("/admin/projects");
-  redirect("/admin/projects?deleted=1");
+  revalidatePath("/admin/trash");
+  redirect(returnTo === "trash" ? "/admin/trash?deleted=1" : "/admin/projects?deleted=1");
 }

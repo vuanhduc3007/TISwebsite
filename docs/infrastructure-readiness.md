@@ -158,6 +158,8 @@ Permission map và SQL grant template đã có ở `production-hardening.md` sec
 | admin_users | SELECT, INSERT, UPDATE; không DELETE |
 | admin_sessions/rate_limits | SELECT, INSERT, UPDATE, DELETE |
 | admin_audit_logs | SELECT, INSERT ONLY |
+| contact_messages/support_topics (migration 002) | SELECT, INSERT, UPDATE, DELETE |
+| site_settings (migration 002) | SELECT, INSERT, UPDATE |
 | admin_schema_migrations | không cần quyền ordinary app |
 
 Không global grants, roles mang quyền dư, SUPER, FILE, PROCESS, CREATE USER,

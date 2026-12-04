@@ -87,6 +87,9 @@ GRANT SELECT, INSERT, UPDATE ON solar_shop.admin_users TO 'tiscms_app'@'localhos
 GRANT SELECT, INSERT, UPDATE, DELETE ON solar_shop.admin_sessions TO 'tiscms_app'@'localhost';
 GRANT SELECT, INSERT ON solar_shop.admin_audit_logs TO 'tiscms_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE, DELETE ON solar_shop.rate_limits TO 'tiscms_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE, DELETE ON solar_shop.contact_messages TO 'tiscms_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE, DELETE ON solar_shop.support_topics TO 'tiscms_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON solar_shop.site_settings TO 'tiscms_app'@'localhost';
 ```
 
 No CREATE/ALTER/DROP/GRANT/FILE/PROCESS/global privileges; no direct UPDATE/DELETE
@@ -363,6 +366,9 @@ GRANT SELECT, INSERT, UPDATE ON solar_shop.admin_users TO '<APP_DB_USER>'@'<APP_
 GRANT SELECT, INSERT, UPDATE, DELETE ON solar_shop.admin_sessions TO '<APP_DB_USER>'@'<APP_HOST>';
 GRANT SELECT, INSERT ON solar_shop.admin_audit_logs TO '<APP_DB_USER>'@'<APP_HOST>';
 GRANT SELECT, INSERT, UPDATE, DELETE ON solar_shop.rate_limits TO '<APP_DB_USER>'@'<APP_HOST>';
+GRANT SELECT, INSERT, UPDATE, DELETE ON solar_shop.contact_messages TO '<APP_DB_USER>'@'<APP_HOST>';
+GRANT SELECT, INSERT, UPDATE, DELETE ON solar_shop.support_topics TO '<APP_DB_USER>'@'<APP_HOST>';
+GRANT SELECT, INSERT, UPDATE ON solar_shop.site_settings TO '<APP_DB_USER>'@'<APP_HOST>';
 SHOW GRANTS FOR '<APP_DB_USER>'@'<APP_HOST>';
 ```
 

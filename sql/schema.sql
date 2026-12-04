@@ -7,6 +7,9 @@ CREATE DATABASE IF NOT EXISTS solar_shop CHARACTER SET utf8mb4 COLLATE utf8mb4_u
 USE solar_shop;
 
 -- Xóa bảng cũ nếu có để làm lại từ đầu
+DROP TABLE IF EXISTS site_settings;
+DROP TABLE IF EXISTS support_topics;
+DROP TABLE IF EXISTS contact_messages;
 DROP TABLE IF EXISTS rate_limits;
 DROP TABLE IF EXISTS admin_audit_logs;
 DROP TABLE IF EXISTS admin_sessions;
@@ -169,6 +172,52 @@ CREATE TABLE admin_schema_migrations (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT INTO admin_schema_migrations (version) VALUES ('001_admin_cms');
+
+-- 002_admin_content: contact inbox, support topics, editable company info
+CREATE TABLE contact_messages (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(120) NOT NULL,
+  phone VARCHAR(40) NOT NULL,
+  need TEXT NOT NULL,
+  status ENUM('new', 'read', 'done') NOT NULL DEFAULT 'new',
+  email_status ENUM('pending', 'sent', 'failed') NOT NULL DEFAULT 'pending',
+  ip_hash VARCHAR(128) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_contact_messages_status (status, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE support_topics (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  slug VARCHAR(191) NOT NULL,
+  category ENUM('solar', 'wifi') NOT NULL,
+  title VARCHAR(255) NOT NULL,
+  summary TEXT NOT NULL,
+  checks JSON NOT NULL,
+  icon ENUM('sun', 'bolt', 'battery', 'wifi', 'router', 'shield') NOT NULL DEFAULT 'sun',
+  status ENUM('draft', 'published') NOT NULL DEFAULT 'published',
+  sort_order INT NOT NULL DEFAULT 0,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_support_topics_slug (slug),
+  INDEX idx_support_topics_public (status, category, sort_order, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE site_settings (
+  setting_key VARCHAR(64) NOT NULL PRIMARY KEY,
+  setting_value TEXT NOT NULL,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO support_topics (slug, category, title, summary, checks, icon, status, sort_order) VALUES
+('solar-inverter-not-starting', 'solar', 'Inverter không khởi động hoặc không phát điện', 'Một vài bước kiểm tra an toàn giúp khoanh vùng sự cố trước khi cần kỹ thuật viên can thiệp.', '["Kiểm tra trạng thái aptomat và công tắc DC theo hướng dẫn của thiết bị.","Ghi lại mã cảnh báo, thời điểm xuất hiện và trạng thái trên màn hình inverter.","Không tự mở thiết bị; gửi hình ảnh mã lỗi cho đội ngũ kỹ thuật nếu cảnh báo vẫn còn."]', 'bolt', 'published', 10),
+('solar-low-output', 'solar', 'Sản lượng điện mặt trời thấp hơn bình thường', 'So sánh dữ liệu giám sát với điều kiện thời tiết và hiện trạng mái để tìm nguyên nhân thực tế.', '["Kiểm tra bóng che mới phát sinh trên bề mặt tấm pin trong các khung giờ chính.","Đối chiếu sản lượng giữa các ngày có điều kiện nắng tương đương.","Quan sát cảnh báo trên ứng dụng giám sát và tình trạng vệ sinh của tấm pin."]', 'sun', 'published', 20),
+('solar-rooftop-prep', 'solar', 'Chuẩn bị gì trước khi lắp điện mặt trời mái nhà', 'Chuẩn bị đúng thông tin từ đầu giúp buổi khảo sát nhanh hơn và phương án sát với nhu cầu sử dụng.', '["Tổng hợp hóa đơn điện hoặc mức tiêu thụ theo các tháng gần nhất.","Kiểm tra hiện trạng mái, hướng mái, khu vực bóng che và lối tiếp cận.","Xác định các tải ưu tiên và vị trí dự kiến cho inverter, tủ điện, pin lưu trữ."]', 'battery', 'published', 30),
+('wifi-weak-coverage', 'wifi', 'Wi-Fi yếu ở một số khu vực trong nhà', 'Tín hiệu yếu thường liên quan đến vị trí đặt thiết bị, vật cản hoặc cách phân bổ điểm phát.', '["Đo thử tín hiệu ở khu vực yếu và ghi lại thời điểm thường xảy ra.","Đặt router cao, thoáng, gần vùng trung tâm thay vì trong tủ hoặc góc khuất.","Kiểm tra nhu cầu bổ sung access point và ưu tiên kết nối backhaul có dây."]', 'wifi', 'published', 40),
+('wifi-disconnected-devices', 'wifi', 'Thiết bị thường xuyên mất kết nối', 'Xác định thiết bị, băng tần và thời điểm rớt mạng giúp phân biệt lỗi phủ sóng với lỗi đường truyền.', '["Kiểm tra dây mạng, nguồn cấp và đèn trạng thái trên router hoặc switch.","Cập nhật firmware theo phiên bản ổn định được nhà sản xuất khuyến nghị.","Tách nhóm thiết bị IoT hoặc khách và theo dõi tải khi nhiều thiết bị truy cập cùng lúc."]', 'router', 'published', 50),
+('wifi-network-security', 'wifi', 'Đặt mật khẩu và bảo vệ mạng Wi-Fi', 'Một cấu hình bảo mật cơ bản nhưng đúng cách giúp giảm truy cập lạ và giữ mạng ổn định hơn.', '["Dùng mật khẩu dài, riêng biệt và bật WPA2 hoặc WPA3 nếu thiết bị hỗ trợ.","Đổi thông tin đăng nhập quản trị mặc định của router.","Tạo mạng khách riêng và tắt WPS khi không cần sử dụng."]', 'shield', 'published', 60);
+
+INSERT INTO admin_schema_migrations (version) VALUES ('002_admin_content');
 
 -- ============================================================
 -- SEED DATA: SẢN PHẨM KÈM THÔNG TIN CHI TIẾT & THÔNG SỐ KỸ THUẬT

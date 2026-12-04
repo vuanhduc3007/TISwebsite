@@ -31,7 +31,7 @@ const checks = {
   cloudinaryKeySecretDistinct: Boolean(env.CLOUDINARY_API_KEY && env.CLOUDINARY_API_SECRET) && env.CLOUDINARY_API_KEY !== env.CLOUDINARY_API_SECRET,
   smtpConfiguration: valid(() => getSmtpConfiguration({ ...env, NODE_ENV: "production" })),
   hstsConfigured: env.ENABLE_HSTS === "true",
-  temporaryCredentialsRemoved: ["ADMIN_EMAIL", "ADMIN_PASSWORD", "ADMIN_RECOVERY_PASSWORD", "CONFIRM_ADMIN_PASSWORD_RESET", "CONFIRM_ADMIN_CREATE", "CONFIRM_ADMIN_MIGRATION", "SMOKE_ADMIN_EMAIL", "SMOKE_ADMIN_PASSWORD"].every(key => !env[key])
+  temporaryCredentialsRemoved: ["ADMIN_EMAIL", "ADMIN_PASSWORD", "ADMIN_RECOVERY_PASSWORD", "CONFIRM_ADMIN_PASSWORD_RESET", "CONFIRM_ADMIN_CREATE", "CONFIRM_ADMIN_MIGRATION", "SMOKE_ADMIN_EMAIL", "SMOKE_ADMIN_PASSWORD", "ADMIN_MAINTENANCE_TOKEN"].every(key => !env[key])
 };
 const failed = Object.entries(checks).filter(([, value]) => !value).map(([name]) => name);
 console.log(JSON.stringify({ scope: "configuration-only; not an infrastructure/security certification", checks, failed, result: failed.length ? "BLOCKED" : "CONFIGURATION_PASS", databaseWrites: false, secretValuesPrinted: false }, null, 2));

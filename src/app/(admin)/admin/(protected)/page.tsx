@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { getAdminDashboardCounts } from "@/lib/admin/repository";
+import { getAdminDashboardCounts, getNewContactMessageCount } from "@/lib/admin/repository";
 
 export default async function AdminDashboardPage() {
-  const counts = await getAdminDashboardCounts();
+  const [counts, newMessages] = await Promise.all([getAdminDashboardCounts(), getNewContactMessageCount()]);
   const cards = [
+    { label: "Tin nhắn mới", value: newMessages ?? "—", note: newMessages === null ? "Chưa chạy migration 002" : "Từ form liên hệ", href: "/admin/messages" },
     { label: "Sản phẩm", value: counts.products, note: `${counts.draft_products} bản nháp`, href: "/admin/products" },
     { label: "Dự án", value: counts.projects, note: `${counts.draft_projects} bản nháp`, href: "/admin/projects" },
     { label: "Danh mục", value: counts.categories, note: "Phân loại sản phẩm", href: "/admin/categories" },
