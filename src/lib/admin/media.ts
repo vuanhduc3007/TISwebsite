@@ -87,7 +87,10 @@ function safeFolder(folder: string) {
 }
 
 function storageFolder(resourceFolder: string) {
-  if (resourceFolder !== "products" && resourceFolder !== "projects") throw new Error("Nhóm ảnh không hợp lệ.");
+  // "pages" holds page-builder images. The Cloudinary reconcile script only
+  // scans products/projects, so page images (which old revisions may still
+  // reference) are never selected for automatic deletion.
+  if (resourceFolder !== "products" && resourceFolder !== "projects" && resourceFolder !== "pages") throw new Error("Nhóm ảnh không hợp lệ.");
   const configuredPrefix = process.env.MEDIA_STORAGE_PREFIX?.trim();
   if (process.env.NODE_ENV === "production" && !configuredPrefix) throw new Error("MEDIA_STORAGE_PREFIX chưa được cấu hình.");
   const prefix = configuredPrefix ? safeFolder(configuredPrefix) : "";
@@ -99,7 +102,7 @@ function isOwnedStorageKey(storageKey: string, includeExtension: boolean) {
   const prefix = configuredPrefix ? `${safeFolder(configuredPrefix)}/` : "";
   const escapedPrefix = prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const extension = includeExtension ? "\\.(jpg|png|webp)" : "";
-  return new RegExp(`^${escapedPrefix}(products|projects)/[0-9]+-[a-f0-9]{24}${extension}$`).test(storageKey);
+  return new RegExp(`^${escapedPrefix}(products|projects|pages)/[0-9]+-[a-f0-9]{24}${extension}$`).test(storageKey);
 }
 
 export async function storeImage(file: File, folder: string): Promise<StoredMedia | null> {

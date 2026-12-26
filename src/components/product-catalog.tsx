@@ -38,7 +38,10 @@ function groupProductsByCategory(products: Product[]) {
   return Array.from(groups.values());
 }
 
-export function ProductCatalog({ products }: ProductCatalogProps) {
+export function ProductCatalog({ products, layout = "comfortable", showCategoryNav = true }: ProductCatalogProps) {
+  const gridClass = layout === "large"
+    ? "grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3"
+    : "grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5";
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [filters, setFilters] = useState<ProductFilterState>({
     search: "",
@@ -165,7 +168,7 @@ export function ProductCatalog({ products }: ProductCatalogProps) {
         <ProductCatalogState variant="empty" message="Thử đổi từ khóa hoặc xóa bộ lọc để xem toàn bộ sản phẩm." />
       ) : (
         <section className="site-shell pb-24">
-          {groups.length > 1 && (
+          {showCategoryNav && groups.length > 1 && (
             <nav className="mb-16 border-y border-(--line)" aria-label="Đi đến danh mục sản phẩm">
               {groups.map((group, index) => (
                 <a
@@ -197,7 +200,7 @@ export function ProductCatalog({ products }: ProductCatalogProps) {
                   <p className="section-lede relative">{group.products.length} sản phẩm phù hợp trong danh mục này.</p>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
+                <div className={gridClass}>
                   {group.products.map((product, productIndex) => (
                     <ProductCard product={product} priority={index === 0 && productIndex < 4} key={product.id} />
                   ))}

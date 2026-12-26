@@ -39,7 +39,7 @@ password must be reset by another owner in `/admin/users`, or the owner changes
 it themselves in `/admin/account` while still logged in. Create a second owner
 account early so this situation does not recur.
 
-## Vibe Host: migration 002 and owner recovery via the temporary endpoint
+## Vibe Host: migrations 002/003 and owner recovery via the temporary endpoint
 
 The Vibe Host database has no external connection, so the CLI commands above
 cannot reach it. `POST /api/internal/maintenance` runs the same guarded logic
@@ -60,8 +60,10 @@ BLOCKED while that token remains.
    curl -X POST https://tissolar.vn/api/internal/maintenance -H "Authorization: Bearer <token>" -H "Content-Type: application/json" -d "{\"action\":\"recover-owner\"}"
    ```
 
-   Expected: `{"ok":true,"status":"applied","seededSupportTopics":6}` (or
-   `already_applied`) and `{"ok":true,"status":"owner_password_recovered"}`.
+   Expected: `{"ok":true,"status":"applied","seededSupportTopics":6,"pageLayouts":"applied"}`
+   (or `already_applied`) and `{"ok":true,"status":"owner_password_recovered"}`.
+   The same `migrate-content` action also applies `003_page_layouts`; run it
+   again after deploying the page builder even if 002 was already applied.
    A refusal returns a code such as `OWNER_NOT_UNIQUE_ACTIVE_MATCH`
    (email does not match the single active owner) without changing data.
 4. Log in at `/admin/login` with the new password. Check `/admin/audit-logs`
@@ -76,6 +78,43 @@ support topics when that table is empty, then records the version. It is safe
 to repeat. Until it runs, public pages use built-in content and the new admin
 screens show a "migration pending" notice; contact requests still try email.
 
+Migration `003_page_layouts` adds `page_layouts` (one row per editable area:
+draft and published JSON) and `page_layout_revisions` (the last 20 publishes
+per area). It needs 002, is idempotent and records its version last. Until it
+runs, every public page renders the built-in design and `/admin/pages` shows a
+"migration pending" notice.
+
+## Page builder (`/admin/pages`, owner only)
+
+The customer asked for the owner to change page presentation, not only content.
+Editable areas: theme (accent colour, corner radius), header (logo, menu items,
+hotline, CTA), footer (description, contact lines, Google Maps embed,
+copyright) and the Home, About, Products, Projects and Contact pages.
+
+- A page is an ordered list of blocks from a fixed library (hero, page header,
+  cards, stats, text, columns, checklist, image + text, call to action, company
+  info, team, partners). Each block has a few presentation variants and, where
+  it makes sense, a background tone (page, light grey, dark, accent) and
+  spacing. The product catalogue, project grid and contact form are fixed
+  blocks of their pages: they can be moved and restyled but not removed.
+- Edits are saved as a draft. "Xem trước" turns on Next.js draft mode for the
+  signed-in owner and opens the real page with the draft; public visitors keep
+  seeing the published version until "Xuất bản". Each publish is kept as a
+  revision that can be restored into the draft; "Khôi phục thiết kế mặc định"
+  returns to the original design in `src/lib/page-builder/defaults.ts`.
+- Safety: the browser sends JSON that the server re-validates against the same
+  schema (`src/lib/page-builder/schema.ts`): known block types and fields only,
+  length limits, links limited to `/`, `#`, `https://`, `tel:` and `mailto:`,
+  images limited to files under `/images` or `/brand` and Cloudinary uploads,
+  map embeds limited to the Google Maps origins allowed by CSP, colours limited
+  to `#RRGGBB`. No HTML or CSS is stored. Stored layouts are validated again on
+  read; an invalid one falls back to the built-in design instead of breaking the
+  site. Saves use optimistic versioning, so two tabs cannot silently overwrite
+  each other. Every save, publish, restore and upload is in the audit log.
+- Page images uploaded here go to `<MEDIA_STORAGE_PREFIX>/pages`. The Cloudinary
+  reconcile script deliberately ignores that folder, because old revisions may
+  still reference an image; remove unused page images manually if needed.
+
 ## Admin features
 
 | Screen | Roles | Purpose |
@@ -85,6 +124,7 @@ screens show a "migration pending" notice; contact requests still try email.
 | `/admin/support` | owner, editor (delete: owner) | Technical support articles shown on `/news` |
 | `/admin/messages` | owner, editor (delete: owner) | Contact form inbox; saved even when SMTP is missing |
 | `/admin/trash` | owner, editor (hard delete: owner) | Restore soft-deleted products/projects (restored as draft) |
+| `/admin/pages` | owner | Page builder: theme, header, footer and page layouts with draft, preview, publish and revisions |
 | `/admin/settings` | owner | Company name, tax code, representative, hotline, email, addresses used across the site |
 | `/admin/account` | owner, editor | Change own password (signs out all of that user's sessions) |
 | `/admin/audit-logs` | owner | Filter by action, resource, actor email and date; 50 per page |

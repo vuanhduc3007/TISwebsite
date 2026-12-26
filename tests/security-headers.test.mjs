@@ -39,10 +39,13 @@ test("CSP allows the actual Maps iframe origin only, without weakening frame anc
     const [name, ...sources] = part.trim().split(/\s+/);
     return [name, sources];
   }));
-  const footer = fs.readFileSync(new URL("../src/components/site-footer.tsx", import.meta.url), "utf8");
-  const src = /<iframe[\s\S]*?src="([^"]+)"/.exec(footer)?.[1];
-  assert.ok(src, "Maps iframe source missing");
-  assert.deepEqual(directives.get("frame-src"), [new URL(src).origin]);
+  // The footer map URL is editable in the page builder but limited to these
+  // Google Maps origins; CSP must allow exactly those and the default map.
+  const { MAP_EMBED_ORIGINS, isSafeMapUrl } = await import("../src/lib/page-builder/schema.ts");
+  const { DEFAULT_MAP_URL } = await import("../src/lib/page-builder/defaults.ts");
+  assert.ok(isSafeMapUrl(DEFAULT_MAP_URL));
+  assert.deepEqual(directives.get("frame-src"), [...MAP_EMBED_ORIGINS]);
+  assert.ok(MAP_EMBED_ORIGINS.includes(new URL(DEFAULT_MAP_URL).origin));
   assert.deepEqual(directives.get("frame-ancestors"), ["'none'"]);
   assert.deepEqual(directives.get("object-src"), ["'none'"]);
   assert.ok(!directives.get("frame-src").some(value => value.includes("*") || value === "https:"));

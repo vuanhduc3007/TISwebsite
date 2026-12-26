@@ -43,4 +43,6 @@ export type ProductFilterOption = {
 
 export type ProductCatalogProps = {
   products: Product[];
+  layout?: "comfortable" | "large";
+  showCategoryNav?: boolean;
 };

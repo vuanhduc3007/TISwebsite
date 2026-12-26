@@ -201,6 +201,7 @@ export function ProjectMedia({ title, pillar, images, layout }: ProjectMediaProp
 
 type ProjectsGridProps = {
   projects: Project[];
+  columns?: 2 | 3;
 };
 
 const categoryTabs: { key: "all" | ProjectPillar; label: string }[] = [
@@ -210,7 +211,7 @@ const categoryTabs: { key: "all" | ProjectPillar; label: string }[] = [
   { key: "renewable", label: "Năng lượng tái tạo" }
 ];
 
-export function ProjectsGrid({ projects }: ProjectsGridProps) {
+export function ProjectsGrid({ projects, columns = 2 }: ProjectsGridProps) {
   const [selectedCategory, setSelectedCategory] = useState<"all" | ProjectPillar>("all");
 
   const filteredProjects = projects.filter(
@@ -232,7 +233,7 @@ export function ProjectsGrid({ projects }: ProjectsGridProps) {
               onClick={() => setSelectedCategory(tab.key)}
               className={`rounded-full px-4 py-2 text-sm font-semibold transition-all ${
                 isActive
-                  ? "bg-[var(--accent)] text-black shadow-sm"
+                  ? "bg-[var(--accent)] text-[var(--on-accent,#111)] shadow-sm"
                   : "bg-[var(--surface-muted)] text-[var(--ink-muted)] hover:bg-[var(--line)] hover:text-[var(--ink)]"
               }`}
             >
@@ -247,7 +248,7 @@ export function ProjectsGrid({ projects }: ProjectsGridProps) {
           Chưa có dự án nào thuộc danh mục này.
         </div>
       ) : (
-        <div className="grid gap-x-6 gap-y-8 grid-cols-1 md:grid-cols-2" style={{ gridTemplateRows: 'auto' }}>
+        <div className={`grid gap-x-6 gap-y-8 grid-cols-1 md:grid-cols-2${columns === 3 ? " xl:grid-cols-3" : ""}`} style={{ gridTemplateRows: 'auto' }}>
           {sortedProjects.map((project) => {
             return (
               <article

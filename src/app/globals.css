@@ -18,6 +18,12 @@
   --error: #dc2626;
   --shadow: 0 20px 50px rgba(24, 49, 83, 0.08);
   --home-section-height: clamp(32rem, 50vh, 34rem);
+  /* Overridden by the theme chosen in Admin › Giao diện trang */
+  --on-accent: #111111;
+  --accent-fill: var(--accent);
+  --accent-on-dark: var(--accent);
+  --radius-card: 16px;
+  --radius-button: 12px;
 }
 
 
@@ -138,7 +144,7 @@ summary:focus-visible {
   place-items: center;
   border-radius: 9px;
   background: var(--button);
-  color: #f8fafc;
+  color: var(--on-accent);
   font-size: 0.72rem;
   letter-spacing: -0.08em;
 }
@@ -167,7 +173,7 @@ summary:focus-visible {
   min-height: 2.9rem;
   align-items: center;
   justify-content: center;
-  border-radius: 12px;
+  border-radius: var(--radius-button);
   padding: 0.75rem 1rem;
   font-size: 0.87rem;
   font-weight: 800;
@@ -180,7 +186,7 @@ summary:focus-visible {
 .button-primary {
   border: 1px solid var(--button);
   background: var(--button);
-  color: #f8fafc;
+  color: var(--button-ink, var(--on-accent));
 }
 
 .button-primary:hover {
@@ -433,7 +439,7 @@ h2 {
 .project-panel {
   border-radius: 20px;
   background: var(--button);
-  color: #050505;
+  color: var(--on-accent);
   padding: clamp(1.5rem, 3.5vw, 3rem);
 }
 
@@ -485,7 +491,7 @@ h2 {
 
 .content-panel {
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--radius-card);
   background: var(--surface);
   padding: clamp(1.35rem, 3vw, 2.25rem);
 }
@@ -757,3 +763,117 @@ html[data-theme="dark"] .badge-category-renewable {
   box-shadow: 0 0 12px rgba(52, 211, 153, 0.15);
 }
 
+
+
+/* ------------------------------------------------------------------
+   Page builder sections (layouts edited in Admin › Giao diện trang)
+   ------------------------------------------------------------------ */
+.ps-section {
+  position: relative;
+  overflow: hidden;
+  padding-block: clamp(3rem, 6vw, 5rem);
+  color: var(--ink);
+}
+
+.ps-section[data-spacing="compact"] {
+  padding-block: clamp(2rem, 4vw, 3rem);
+}
+
+.ps-section[data-spacing="tall"] {
+  display: flex;
+  min-height: var(--home-section-height);
+  flex-direction: column;
+  justify-content: center;
+  padding-block: 3rem 3.5rem;
+}
+
+/* Consecutive blocks on the page background share one gap, as before. */
+.ps-section[data-tone="default"] + .ps-section[data-tone="default"]:not([data-spacing="tall"]),
+[data-section-type="pageHeader"] + .ps-section[data-tone="default"]:not([data-spacing="tall"]) {
+  padding-top: 0;
+}
+
+.ps-section[data-tone="muted"] {
+  background: var(--surface-muted);
+}
+
+.ps-section[data-tone="dark"] {
+  --accent: var(--accent-on-dark);
+  --ink: #f1f5f9;
+  --ink-muted: #94a3b8;
+  --surface: #16213a;
+  --surface-muted: #1c2942;
+  --line: #2a3a56;
+  background: #0f172a;
+}
+
+.ps-section[data-tone="accent"] {
+  --ink: var(--on-accent);
+  --ink-muted: color-mix(in srgb, var(--on-accent) 78%, transparent);
+  --surface: color-mix(in srgb, var(--on-accent) 8%, var(--accent-fill));
+  --line: color-mix(in srgb, var(--on-accent) 22%, transparent);
+  --accent: var(--on-accent);
+  --button: var(--on-accent);
+  --button-hover: var(--on-accent);
+  --button-ink: var(--accent-fill);
+  background: var(--accent-fill);
+}
+
+.ps-section h1,
+.ps-section h2,
+.ps-section h3 {
+  color: var(--ink);
+}
+
+.ps-glow {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 24rem;
+  height: 24rem;
+  border-radius: 9999px;
+  background: var(--accent);
+  filter: blur(120px);
+  opacity: 0.1;
+  pointer-events: none;
+  transform: translate(50%, -50%);
+}
+
+.ps-radius-card {
+  border-radius: var(--radius-card);
+}
+
+.ps-radius-button {
+  border-radius: var(--radius-button);
+}
+
+.ps-button-primary {
+  border-radius: var(--radius-button);
+  background: var(--button);
+  color: var(--button-ink, var(--on-accent));
+  box-shadow: 0 10px 25px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+.ps-button-primary:hover {
+  background: var(--button-hover);
+}
+
+.ps-preview-bar {
+  position: relative;
+  z-index: 40;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 1.25rem;
+  padding: 0.6rem 1rem;
+  background: #111a25;
+  color: #f8fafc;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.ps-preview-bar a {
+  color: #f5c518;
+  text-decoration: underline;
+}

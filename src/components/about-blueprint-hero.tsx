@@ -16,6 +16,7 @@ type AboutBlueprintHeroProps = {
   metricsIntro?: string;
   signature?: string;
   titleId?: string;
+  headingLevel?: 1 | 2;
 };
 
 export function AboutBlueprintHero({
@@ -25,8 +26,10 @@ export function AboutBlueprintHero({
   eyebrow = "// Hồ sơ năng lực",
   metricsIntro = "Thông tin nổi bật",
   signature = "TIS / 2013 — hiện tại",
-  titleId = "about-blueprint-title"
+  titleId = "about-blueprint-title",
+  headingLevel = 1
 }: AboutBlueprintHeroProps) {
+  const Heading = headingLevel === 1 ? "h1" : "h2";
   return (
     <section className={styles.hero} aria-labelledby={titleId}>
       <div className={`${styles.marker} ${styles.markerTop}`} aria-hidden="true">
@@ -36,27 +39,27 @@ export function AboutBlueprintHero({
         <IconPlus size={16} strokeWidth={1.6} />
       </div>
 
-      <div className={`site-shell ${styles.shell}`}>
+      <div className={`site-shell ${styles.shell}`} data-compact={metrics.length === 0 ? "true" : undefined}>
         <div className={`${styles.copy} rise-in`}>
-          <p className={styles.eyebrow}>{eyebrow}</p>
-          <h1 id={titleId} className={styles.title}>{title}</h1>
+          {eyebrow ? <p className={styles.eyebrow}>{eyebrow}</p> : null}
+          <Heading id={titleId} className={styles.title}>{title}</Heading>
           <span className={styles.rule} aria-hidden="true" />
-          <p className={styles.description}>{description}</p>
-          <p className={styles.signature}>{signature}</p>
+          {description ? <p className={styles.description}>{description}</p> : null}
+          {signature ? <p className={styles.signature}>{signature}</p> : null}
         </div>
 
-        <div className={styles.metricsPanel}>
-          <p className={styles.metricsIntro}>{metricsIntro}</p>
+        {metrics.length > 0 ? <div className={styles.metricsPanel}>
+          {metricsIntro ? <p className={styles.metricsIntro}>{metricsIntro}</p> : null}
           <ul className={styles.metrics} aria-label="Thông tin nhanh về TIS">
-            {metrics.map((metric) => (
-              <li className={styles.metric} data-offset={metric.offset ?? "none"} key={metric.label}>
+            {metrics.map((metric, index) => (
+              <li className={styles.metric} data-offset={metric.offset ?? "none"} key={index}>
                 <span className={styles.metricLabel}>{metric.label}</span>
                 <strong className={styles.metricValue}>{metric.value}</strong>
                 <span className={styles.metricDetail}>{metric.detail}</span>
               </li>
             ))}
           </ul>
-        </div>
+        </div> : null}
       </div>
     </section>
   );

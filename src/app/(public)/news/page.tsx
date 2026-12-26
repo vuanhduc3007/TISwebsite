@@ -109,20 +109,20 @@ export default async function TechnicalSupportPage() {
       <section className="site-shell section-space pt-0" aria-labelledby="support-escalation-heading">
         <div className="project-panel reveal grid gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
           <div>
-            <p className="eyebrow mb-3 text-black/70">Chưa tìm thấy vấn đề?</p>
+            <p className="eyebrow mb-3 text-[var(--on-accent)]/70">Chưa tìm thấy vấn đề?</p>
             <div className="flex items-start gap-3">
-              <IconListCheck className="mt-1 h-7 w-7 shrink-0 text-black" stroke={1.7} aria-hidden="true" />
+              <IconListCheck className="mt-1 h-7 w-7 shrink-0 text-[var(--on-accent)]" stroke={1.7} aria-hidden="true" />
               <div>
                 <h2 id="support-escalation-heading">Cần hỗ trợ trực tiếp từ kỹ sư Công ty TIS?</h2>
-                <p className="max-w-2xl text-black/70">Gửi thông tin công trình hoặc gọi hotline để đội ngũ kỹ thuật cùng bạn xác định nguyên nhân và hướng xử lý phù hợp.</p>
+                <p className="max-w-2xl text-[var(--on-accent)]/70">Gửi thông tin công trình hoặc gọi hotline để đội ngũ kỹ thuật cùng bạn xác định nguyên nhân và hướng xử lý phù hợp.</p>
               </div>
             </div>
           </div>
           <div className="grid gap-3 sm:grid-cols-[auto_auto] sm:items-center">
-            <Link className="button-secondary border-black/30 text-black hover:border-black hover:bg-black/10" href="/contact">
+            <Link className="button-secondary border-[var(--on-accent)]/30 text-[var(--on-accent)] hover:border-[var(--on-accent)] hover:bg-[var(--on-accent)]/10" href="/contact">
               Gửi yêu cầu hỗ trợ <IconArrowUpRight className="ml-2 h-4 w-4" stroke={2} aria-hidden="true" />
             </Link>
-            <a className="text-center text-sm font-extrabold text-black underline decoration-black/30 underline-offset-4 hover:decoration-black" href={telHref(company.hotline)}>
+            <a className="text-center text-sm font-extrabold text-[var(--on-accent)] underline decoration-[var(--on-accent)]/30 underline-offset-4 hover:decoration-[var(--on-accent)]" href={telHref(company.hotline)}>
               {company.hotline}
             </a>
           </div>

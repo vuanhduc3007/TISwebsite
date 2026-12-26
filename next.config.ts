@@ -9,8 +9,9 @@ const contentSecurityPolicy = [
   "img-src 'self' data: blob: https://res.cloudinary.com",
   "font-src 'self' data:",
   "connect-src 'self'",
-  // Exact origin of the existing footer iframe; do not open arbitrary frames.
-  "frame-src https://maps.google.com",
+  // Only the Google Maps embed origins accepted by the page-builder footer
+  // (isSafeMapUrl in src/lib/page-builder/schema.ts); no arbitrary frames.
+  "frame-src https://maps.google.com https://www.google.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

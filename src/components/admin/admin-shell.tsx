@@ -19,6 +19,7 @@ export function AdminShell({ user, children }: { user: AdminSessionUser; childre
         <Link className="admin-brand" href="/admin">TIS Admin</Link>
         <nav aria-label="Điều hướng quản trị">
           {links.map((link) => <Link href={link.href} key={link.href}>{link.label}</Link>)}
+          {user.role === "owner" ? <Link href="/admin/pages">Giao diện trang</Link> : null}
           {user.role === "owner" ? <Link href="/admin/settings">Thông tin công ty</Link> : null}
           {user.role === "owner" ? <Link href="/admin/audit-logs">Nhật ký</Link> : null}
           {user.role === "owner" ? <Link href="/admin/users">Tài khoản</Link> : null}

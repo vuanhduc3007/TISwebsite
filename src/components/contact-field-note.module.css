@@ -82,7 +82,7 @@
 
 .metaLabel:first-child,
 .eyebrow {
-  color: var(--accent);
+  color: var(--accent-on-dark);
 }
 
 .content {
@@ -214,11 +214,11 @@
   justify-content: space-between;
   gap: 1rem;
   margin-top: 1.55rem;
-  border: 1px solid var(--accent);
+  border: 1px solid var(--button);
   border-radius: var(--field-radius);
-  background: var(--accent);
+  background: var(--button);
   padding: 0.85rem 1rem 0.85rem 1.2rem;
-  color: #050505;
+  color: var(--on-accent);
   font-size: 0.76rem;
   font-weight: 800;
   letter-spacing: 0.08em;

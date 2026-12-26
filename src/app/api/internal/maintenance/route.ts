@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { supportTopics } from "@/content/support";
 import { writeAuditLog } from "@/lib/admin/audit";
 import { applyContentMigration, ContentMigrationRefusal, type MigrationConnection } from "@/lib/admin/content-migration";
+import { applyLayoutMigration, LAYOUT_MIGRATION_VERSION, LayoutMigrationRefusal } from "@/lib/admin/layout-migration";
 import { isMaintenanceRequestAuthorized, maintenanceActionValue } from "@/lib/admin/maintenance-token";
 import { hashPassword } from "@/lib/admin/password";
 import { getDatabaseConnectionOptions, getDatabasePool } from "@/lib/db";
@@ -32,6 +33,8 @@ async function readAction(request: Request) {
   }
 }
 
+// Applies every pending additive migration in order (002 then 003); each one
+// is a guarded no-op when it was already applied.
 async function migrateContent() {
   const connection = await getDatabasePool().getConnection();
   try {
@@ -39,9 +42,13 @@ async function migrateContent() {
     if (result.status === "applied") {
       await writeAuditLog({ action: "content_migration", resourceType: "schema", resourceId: "002_admin_content", details: { seededSupportTopics: result.seededSupportTopics } }, connection);
     }
-    return respond({ ok: true, ...result }, 200);
+    const layouts = await applyLayoutMigration(connection as unknown as MigrationConnection);
+    if (layouts.status === "applied") {
+      await writeAuditLog({ action: "content_migration", resourceType: "schema", resourceId: LAYOUT_MIGRATION_VERSION }, connection);
+    }
+    return respond({ ok: true, ...result, pageLayouts: layouts.status }, 200);
   } catch (error) {
-    if (error instanceof ContentMigrationRefusal) return respond({ ok: false, reason: error.code }, 409);
+    if (error instanceof ContentMigrationRefusal || error instanceof LayoutMigrationRefusal) return respond({ ok: false, reason: error.code }, 409);
     console.error("[maintenance] content migration failed", { code: typeof error === "object" && error && "code" in error ? String(error.code) : "UNKNOWN" });
     return respond({ ok: false, reason: "MIGRATION_FAILED" }, 503);
   } finally {

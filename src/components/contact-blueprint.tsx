@@ -13,6 +13,11 @@ export type ContactMetric = {
 };
 
 type ContactBlueprintProps = {
+  id?: string;
+  eyebrow?: string;
+  formEyebrow?: string;
+  formTitle?: string;
+  headingLevel?: 1 | 2;
   title: string;
   description: string;
   legalName: string;
@@ -28,6 +33,11 @@ const iconMap: Record<ContactMetricIcon, typeof IconMapPin> = {
 };
 
 export function ContactBlueprint({
+  id = "contact",
+  eyebrow = "// Kết nối với Công ty TIS",
+  formEyebrow = "Kênh tiếp nhận",
+  formTitle = "Bắt đầu từ thông tin thực tế",
+  headingLevel = 1,
   title,
   description,
   legalName,
@@ -35,20 +45,22 @@ export function ContactBlueprint({
   formDescription,
   metrics
 }: ContactBlueprintProps) {
+  const Heading = headingLevel === 1 ? "h1" : "h2";
+  const titleId = `${id}-title`;
   return (
-    <section className={styles.hero} aria-labelledby="contact-blueprint-title">
+    <section id={id} className={styles.hero} aria-labelledby={titleId} data-section-type="contactForm">
       <div className={`${styles.marker} ${styles.markerTop}`} aria-hidden="true">
         <IconPlus size={16} strokeWidth={1.6} />
       </div>
 
       <div className={`site-shell ${styles.shell}`}>
         <div className={`${styles.copy} reveal`}>
-          <p className={styles.eyebrow}>// Kết nối với Công ty TIS</p>
-          <h1 id="contact-blueprint-title" className={styles.title}>{title}</h1>
+          {eyebrow ? <p className={styles.eyebrow}>{eyebrow}</p> : null}
+          <Heading id={titleId} className={styles.title}>{title}</Heading>
           <span className={styles.rule} aria-hidden="true" />
-          <p className={styles.description}>{description}</p>
-          <p className={styles.legalName}>{legalName}</p>
-          <p className={styles.motto}>{motto}</p>
+          {description ? <p className={styles.description}>{description}</p> : null}
+          {legalName ? <p className={styles.legalName}>{legalName}</p> : null}
+          {motto ? <p className={styles.motto}>{motto}</p> : null}
 
           <ul className={styles.metrics} aria-label="Thông tin liên hệ">
             {metrics.map((metric) => {
@@ -74,11 +86,11 @@ export function ContactBlueprint({
 
         <div className={`${styles.formPanel} reveal`}>
           <div className={styles.formHeader}>
-            <p className={styles.formEyebrow}>Kênh tiếp nhận</p>
+            <p className={styles.formEyebrow}>{formEyebrow}</p>
             <span className={styles.formIndex}>01 / 01</span>
           </div>
-          <h2 className={styles.formTitle}>Bắt đầu từ thông tin thực tế</h2>
-          <p className={styles.formDescription}>{formDescription}</p>
+          {formTitle ? <h2 className={styles.formTitle}>{formTitle}</h2> : null}
+          {formDescription ? <p className={styles.formDescription}>{formDescription}</p> : null}
           <ContactForm />
         </div>
       </div>

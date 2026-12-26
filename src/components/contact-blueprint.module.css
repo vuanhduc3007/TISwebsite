@@ -1,4 +1,5 @@
 .hero {
+  --accent: var(--accent-on-dark);
   --contact-hero-bg: #0b6f9f;
   --contact-hero-sky: #4db8df;
   --contact-grid: rgba(4, 42, 67, 0.34);
@@ -98,7 +99,7 @@
   width: var(--contact-rule-width);
   height: var(--contact-rule-height);
   margin-top: clamp(2rem, 4vw, 3rem);
-  background: var(--accent);
+  background: var(--button);
 }
 
 .description {
@@ -267,9 +268,9 @@
 
 .formPanel :global(.contact-form .button-primary) {
   width: 100%;
-  border-color: var(--accent);
-  background: var(--accent);
-  color: #050505;
+  border-color: var(--button);
+  background: var(--button);
+  color: var(--on-accent);
 }
 
 .formPanel :global(.contact-form .button-primary:hover) {
