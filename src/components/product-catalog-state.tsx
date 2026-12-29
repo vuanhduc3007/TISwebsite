@@ -1,22 +1,12 @@
-import { IconAlertTriangle, IconPackage } from "@tabler/icons-react";
+import Link from "next/link";
 
-type ProductCatalogStateProps = {
-  variant: "empty" | "error";
-  message: string;
-};
-
-export function ProductCatalogState({ variant, message }: ProductCatalogStateProps) {
-  const Icon = variant === "error" ? IconAlertTriangle : IconPackage;
-
+export function ProductCatalogState({ title, message }: { title: string; message: string }) {
   return (
-    <section className="site-shell section-space pt-0">
-      <div className="content-panel flex flex-col items-start gap-4">
-        <Icon size={26} width={26} height={26} stroke={1.6} color="var(--accent)" aria-hidden="true" />
-        <div>
-          <p className="eyebrow">{variant === "error" ? "DATABASE STATUS" : "CATALOG STATUS"}</p>
-          <h2>{variant === "error" ? "Chưa thể hiển thị sản phẩm" : "Chưa có sản phẩm"}</h2>
-          <p>{message}</p>
-        </div>
+    <section className="site-shell pb-20" role="status">
+      <div className="panel max-w-2xl">
+        <h2 className="text-2xl">{title}</h2>
+        <p className="mt-2 text-[var(--ink-muted)]">{message}</p>
+        <Link className="button-primary mt-5" href="/contact">Gửi yêu cầu</Link>
       </div>
     </section>
   );

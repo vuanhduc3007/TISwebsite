@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { test } from "node:test";
 import {
   accentOnDark,
+  accentOnLight,
   contrastRatio,
   buildThemeCss,
   isSafeHref,
@@ -38,7 +40,7 @@ test("every library template is valid on every page", () => {
       assert.equal(section, null);
       continue;
     }
-    for (const page of ["home", "about", "products", "projects", "contact"]) {
+    for (const page of ["home", "about", "solutions", "solar", "it", "me", "products", "projects", "contact"]) {
       const document = defaultLayoutDocument(page);
       document.sections.push(section);
       assert.doesNotThrow(() => sanitizePageDocument(page, document), `${type} on ${page}`);
@@ -106,26 +108,55 @@ test("header and footer enforce their dependent fields", () => {
 });
 
 test("theme CSS contains only validated colours and picks a readable button text colour", () => {
-  const yellow = buildThemeCss({ accent: "#fdc800", radius: "normal" });
-  assert.match(yellow, /--on-accent:#111111/);
-  const blue = buildThemeCss({ accent: "#1d4ed8", radius: "rounded" });
-  assert.match(blue, /--on-accent:#ffffff/);
+  const brand = buildThemeCss({ accent: "#0b6b3a", button: "#fdc800", radius: "normal" });
+  assert.match(brand, /--button:#fdc800;--on-button:#111111/);
+  assert.match(brand, /--accent-fill:#0b6b3a;--on-accent:#ffffff/);
+  assert.match(brand, /html\[data-theme="light"\]\{[^}]*--accent:#0b6b3a/);
+  const blue = buildThemeCss({ accent: "#0b6b3a", button: "#1d4ed8", radius: "rounded" });
+  assert.match(blue, /--on-button:#ffffff/);
   assert.match(blue, /--radius-button:999px/);
-  const hostile = buildThemeCss({ accent: "red;}body{display:none", radius: "x;}" });
-  assert.ok(!hostile.includes("display:none"));
-  assert.match(hostile, /--accent:#fdc800/);
-  rejects(() => sanitizeLayoutDocument("theme", { data: { accent: "red", radius: "normal" } }), /#RRGGBB/);
+  const hostile = buildThemeCss({ accent: "red;}body{display:none", button: "</style><script>", radius: "x;}" });
+  assert.ok(!hostile.includes("display:none") && !hostile.includes("<"));
+  assert.match(hostile, /--accent-fill:#0b6b3a/);
+  rejects(() => sanitizeLayoutDocument("theme", { data: { accent: "red", button: "#fdc800", radius: "normal" } }), /#RRGGBB/);
 });
 
-test("accent text stays readable on dark surfaces", () => {
-  assert.equal(accentOnDark("#fdc800"), "#fdc800");
-  for (const accent of ["#1d4ed8", "#2563eb", "#0f766e", "#111827", "#b91c1c"]) {
-    const onDark = accentOnDark(accent);
-    assert.ok(contrastRatio(onDark, "#0b1220") >= 4.5, `${accent} -> ${onDark}`);
+test("brand colour text is readable on every surface, whatever the owner picks", () => {
+  for (const accent of ["#0b6b3a", "#fdc800", "#1d4ed8", "#ffffff", "#000000", "#b91c1c", "#7dd3fc"]) {
+    for (const surface of ["#ffffff", "#f7f9f7", "#edf2ee"]) assert.ok(contrastRatio(accentOnLight(accent), surface) >= 4.5, `${accent} on ${surface}`);
+    for (const surface of ["#0c1410", "#131d17", "#1a271f", "#0e2a1b"]) assert.ok(contrastRatio(accentOnDark(accent), surface) >= 4.5, `${accent} on ${surface}`);
   }
-  const blue = buildThemeCss({ accent: "#1d4ed8", radius: "normal" });
-  assert.match(blue, /--button:#1d4ed8/);
-  assert.match(blue, new RegExp(`html\\[data-theme="dark"\\]\\{[^}]*--accent:${accentOnDark("#1d4ed8")}`));
+  assert.equal(accentOnLight("#0b6b3a"), "#0b6b3a");
+});
+
+test("body and secondary text meet 4.5:1 on every site surface", () => {
+  const css = fs.readFileSync(new URL("../src/app/globals.css", import.meta.url), "utf8");
+  const block = (selector) => css.slice(css.indexOf(selector)).split("}")[0];
+  const token = (source, name) => new RegExp(`--${name}: (#[0-9a-f]{6})`).exec(source)[1];
+  for (const source of [block('html[data-theme="light"] {'), block('html[data-theme="dark"] {'), block('.ps-section[data-tone="dark"] {')]) {
+    const surfaces = ["canvas", "surface", "surface-muted"].filter((name) => source.includes(`--${name}:`));
+    for (const ink of ["ink", "ink-muted"]) for (const surface of surfaces) {
+      assert.ok(contrastRatio(token(source, ink), token(source, surface)) >= 4.5, `${ink} on ${surface}`);
+    }
+  }
+});
+
+test("a layout stored before new fields existed keeps the owner's design", () => {
+  const theme = parseStoredLayout("theme", { v: 1, doc: { data: { accent: "#fdc800", radius: "sharp" } } });
+  assert.deepEqual(theme.data, { accent: "#fdc800", button: "#fdc800", radius: "sharp" });
+  const page = parseStoredLayout("about", { v: 1, doc: { sections: [{
+    id: "values", type: "cards", variant: "cards", hidden: false, tone: "default", spacing: "normal",
+    data: { title: "Giá trị", description: "", columns: "2", items: [{ icon: "sun", title: "Một", subtitle: "", description: "" }] }
+  }] } });
+  assert.deepEqual(page.sections[0].data.items[0], { icon: "sun", title: "Một", subtitle: "", description: "", image: "", imageAlt: "", href: "" });
+});
+
+test("built-in copy avoids decorative labels and dashes", () => {
+  for (const key of LAYOUT_KEYS) {
+    const copy = JSON.stringify(defaultLayoutDocument(key)).replace(/https:[^"\\ ]+/g, "");
+    assert.ok(!/[\u2013\u2014]/.test(copy), key);
+    assert.ok(!/"\/\/ |Solar Shop/.test(copy), key);
+  }
 });
 
 class FakeConnection {

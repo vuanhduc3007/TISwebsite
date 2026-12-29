@@ -1,5 +1,6 @@
 const PRODUCT_UPLOAD_BASE = "/images/products/uploads/products";
-const PRODUCT_FALLBACK_IMAGE = "/images/projects/hero_main.jpg";
+// Shown when a product has no picture: the TIS mark, never a stock photo.
+const PRODUCT_FALLBACK_IMAGE = "/brand/icon-512.png";
 const IMAGE_EXTENSION_OVERRIDES: Record<string, string> = {
   "phu_kien/5": ".png",
   "phu_kien/7": ".png",

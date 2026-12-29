@@ -1,48 +1,32 @@
 export type ProductCategory = {
   id: number;
   name: string;
-};
-
-export type ProductModel = {
-  id: string;
-  brand?: string;
-  logo?: string;
-  image: string;
-  alt?: string;
-};
-
-export type Product = {
-  id: number;
   slug: string;
+};
+
+/** Everything a product card needs. This is what the catalogue sends to the browser. */
+export type ProductSummary = {
+  id: number;
+  /** Canonical public address, e.g. "/products/tam-pin-longi-himo-x10-1". */
+  path: string;
   title: string;
-  shortTitle: string;
-  summary: string;
-  description: string[];
   image: string;
   imageAlt: string;
-  application: string;
-  profileTitle: string;
-  strengths?: string[];
-  specifications?: { label: string; value: string }[];
-  models: ProductModel[];
   category: ProductCategory;
+  /** Null when the brand is not known; never a placeholder. */
+  brand: string | null;
   price: string;
-  brand: string;
 };
 
-export type ProductFilterState = {
-  search: string;
-  categoryId: string;
-  brand: string;
-};
+export type ProductSpecification = { label: string; value: string };
 
-export type ProductFilterOption = {
-  value: string;
-  label: string;
-};
-
-export type ProductCatalogProps = {
-  products: Product[];
-  layout?: "comfortable" | "large";
-  showCategoryNav?: boolean;
+export type Product = ProductSummary & {
+  /** Set only when the page may show this price publicly. */
+  priceAmount: number | null;
+  /** Description and specifications are filled only after a datasheet check. */
+  verified: boolean;
+  description: string[];
+  specifications: ProductSpecification[];
+  sourceUrl: string | null;
+  updatedAt: string | null;
 };

@@ -1,118 +1,106 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { IconArrowLeft, IconTag } from "@tabler/icons-react";
-import { ProductCatalogState } from "@/components/product-catalog-state";
-import { getProductRepositoryErrorMessage, getProductBySlug } from "@/lib/products-repository";
+import { notFound, permanentRedirect } from "next/navigation";
+import { IconPhone } from "@tabler/icons-react";
+import { Breadcrumbs } from "@/components/breadcrumbs";
+import { JsonLd } from "@/components/json-ld";
+import { ProductCard } from "@/components/product-card";
+import { telHref } from "@/lib/company-settings-contract";
+import type { Product } from "@/lib/products-contract";
+import { getProductBySlug, getRelatedProducts } from "@/lib/products-repository";
+import { productNode } from "@/lib/seo/json-ld";
+import { pageMetadata } from "@/lib/seo/metadata";
+import { PAGE_SEO } from "@/lib/seo/pages";
+import { absoluteUrl, categoryPath } from "@/lib/seo/urls";
+import { getCompanyInfo } from "@/lib/site-content-repository";
 
-type ProductPageProps = {
-  params: Promise<{ slug: string }>;
-};
+type ProductPageProps = { params: Promise<{ slug: string }> };
 
 export const dynamic = "force-dynamic";
-export const revalidate = 0;
+
+function describe(product: Product) {
+  if (product.description[0]) return product.description[0];
+  const kind = product.category.name.toLocaleLowerCase("vi");
+  return `${product.title} thuộc nhóm ${kind}${product.brand ? ` của ${product.brand}` : ""}, do Công ty TIS cung cấp. Liên hệ để nhận datasheet và báo giá.`;
+}
 
 export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
-  const { slug } = await params;
-
-  try {
-    const product = await getProductBySlug(slug);
-    return { title: product?.title ?? "Sản phẩm" };
-  } catch {
-    return { title: "Sản phẩm" };
-  }
+  const product = await getProductBySlug((await params).slug);
+  if (!product) return { title: "Không tìm thấy sản phẩm", robots: { index: false } };
+  return pageMetadata({
+    title: product.title, path: product.path,
+    // Several inverters share one description; the name keeps each snippet unique.
+    description: product.description[0] ? `${product.title}: ${product.description[0]}` : describe(product),
+    image: { url: product.image, alt: product.imageAlt }
+  });
 }
 
 export default async function ProductPage({ params }: ProductPageProps) {
   const { slug } = await params;
-  let product;
-  let errorMessage: string | null = null;
+  const product = await getProductBySlug(slug);
+  if (!product) notFound();
+  if (`/products/${slug}` !== product.path) permanentRedirect(product.path);
 
-  try {
-    product = await getProductBySlug(slug);
-  } catch (error) {
-    errorMessage = getProductRepositoryErrorMessage(error);
-  }
-
-  if (errorMessage) {
-    return (
-      <main>
-        <ProductCatalogState variant="error" message={errorMessage} />
-      </main>
-    );
-  }
-
-  if (!product) {
-    notFound();
-  }
+  const [related, company] = await Promise.all([getRelatedProducts(product), getCompanyInfo()]);
+  const categoryCrumb = product.category.slug ? [{ label: product.category.name, path: categoryPath(product.category.slug) }] : [];
+  const paragraphs = product.description.length ? product.description : [describe(product)];
 
   return (
-    <main className="pb-24">
-      <section className="site-shell pt-10 md:pt-16">
-        <Link className="inline-flex items-center gap-2 text-sm font-bold text-[var(--ink-muted)] transition hover:text-[var(--accent)]" href="/products">
-          <IconArrowLeft size={17} width={17} height={17} stroke={1.8} aria-hidden="true" />
-          Tất cả sản phẩm
-        </Link>
-      </section>
-
-      <section className="site-shell pt-12 md:pt-20 lg:pt-28">
-        <div className="grid items-start gap-12 lg:grid-cols-[.8fr_1.2fr] lg:gap-24">
-          <div className="lg:sticky lg:top-32">
-            <p className="eyebrow">{product.category.name}</p>
-            <h1 className="max-w-3xl text-4xl font-bold tracking-tighter leading-[1.05] text-[var(--ink)] md:text-5xl xl:text-6xl">
-              {product.title}
-            </h1>
-            <p className="mt-6 text-lg font-semibold text-[var(--accent)]">{product.price}</p>
+    <main id="content">
+      <JsonLd nodes={productNode({ ...product, categoryName: product.category.name, description: describe(product) }, absoluteUrl)} />
+      <div className="site-shell pb-14 pt-6 md:pt-8">
+        <Breadcrumbs items={[PAGE_SEO.products.crumb, ...categoryCrumb, { label: product.title, path: product.path }]} />
+        <div className="mt-6 grid gap-8 lg:grid-cols-2 lg:gap-14">
+          <div className="relative aspect-[4/3] rounded-[var(--radius-card)] border border-[var(--line)] bg-white lg:sticky lg:top-28 lg:self-start">
+            <Image src={product.image} alt={product.imageAlt} fill priority sizes="(min-width: 1024px) 50vw, 100vw" className="object-contain p-6" />
           </div>
-
-          <div className="flex flex-col gap-10">
-            <div className="detail-hero-media min-h-[22rem] md:min-h-[30rem]">
-              <Image src={product.image} alt={product.imageAlt} fill priority sizes="(min-width: 1024px) 60vw, 100vw" className="object-contain p-8 md:p-12" />
+          <div>
+            {product.brand ? <p className="font-semibold text-[var(--ink-muted)]">{product.brand}</p> : null}
+            <h1 className="mt-1 text-[clamp(1.75rem,3vw,2.5rem)]">{product.title}</h1>
+            <p className="mt-4 text-2xl font-extrabold tabular-nums text-[var(--accent)]">{product.price === "Liên hệ" ? "Liên hệ để nhận giá" : product.price}</p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link className="button-primary" href={`/contact?san-pham=${product.path.replace("/products/", "")}`}>Yêu cầu báo giá</Link>
+              <a className="button-secondary tabular-nums" href={telHref(company.hotline)}><IconPhone size={19} stroke={2} aria-hidden="true" />{company.hotline}</a>
+            </div>
+            <div className="mt-8 grid max-w-[65ch] gap-4 text-[var(--ink-muted)]">
+              {paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
             </div>
 
-            <div className="grid gap-6 border-y border-[var(--line)] py-6 sm:grid-cols-2">
-              <div className="flex items-start gap-3">
-                <IconTag size={20} width={20} height={20} stroke={1.7} color="var(--accent)" aria-hidden="true" />
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--ink-muted)]">Thương hiệu</p>
-                  <p className="mt-2 font-semibold text-[var(--ink)]">{product.brand}</p>
-                </div>
-              </div>
-              <div>
-                <p className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--ink-muted)]">Danh mục</p>
-                <p className="mt-2 font-semibold text-[var(--ink)]">{product.category.name}</p>
-              </div>
-            </div>
-
-            <div className="space-y-5">
-              {product.description.map((paragraph) => (
-                <p className="text-base leading-8 text-[var(--ink-muted)]" key={paragraph}>
-                  {paragraph}
-                </p>
-              ))}
-            </div>
-
-            {product.specifications && product.specifications.length > 0 && (
-              <div className="mt-4">
-                <h2 className="mb-6 text-xl font-bold tracking-tight text-[var(--ink)]">Thông số kỹ thuật</h2>
-                <dl className="grid gap-4 sm:grid-cols-2">
-                  {product.specifications.map((spec, index) => (
-                    <div key={index} className="flex flex-col gap-1 rounded-xl border border-[var(--line)] bg-white/50 p-4 transition-colors hover:bg-[var(--canvas)] dark:bg-[var(--canvas)] dark:hover:bg-white/5">
-                      <dt className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--ink-muted)]">{spec.label}</dt>
-                      <dd className="font-semibold text-[var(--ink)]">{spec.value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </div>
-            )}
-
-            <Link className="button-primary w-fit" href="/contact">
-              Tư vấn sản phẩm
-            </Link>
+            <section className="mt-10" aria-labelledby="specifications">
+              <h2 id="specifications" className="text-2xl">Thông số kỹ thuật</h2>
+              {product.specifications.length ? (
+                <>
+                  <dl className="mt-4 overflow-hidden rounded-[var(--radius-card)]">
+                    {product.specifications.map((item) => (
+                      <div className="grid gap-x-4 px-4 py-3 odd:bg-[var(--surface-muted)] sm:grid-cols-[2fr_3fr]" key={item.label}>
+                        <dt className="text-[var(--ink-muted)]">{item.label}</dt>
+                        <dd className="font-semibold">{item.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <p className="mt-3 text-sm text-[var(--ink-muted)]">
+                    Đối chiếu theo {product.sourceUrl
+                      ? <a className="text-[var(--accent)] underline underline-offset-4" href={product.sourceUrl} rel="noopener">tài liệu của nhà sản xuất</a>
+                      : "tài liệu của nhà sản xuất"}. Khi đặt hàng, thông số theo tem trên máy là căn cứ cuối cùng.
+                  </p>
+                </>
+              ) : (
+                <p className="mt-3 text-[var(--ink-muted)]">Gửi yêu cầu báo giá để nhận datasheet đúng mã sản phẩm. TIS chỉ đăng thông số đã đối chiếu với tài liệu của nhà sản xuất.</p>
+              )}
+            </section>
           </div>
         </div>
-      </section>
+      </div>
+
+      {related.length ? (
+        <section className="ps-section" data-tone="muted" aria-labelledby="related-products">
+          <div className="site-shell">
+            <h2 id="related-products" className="mb-6">Sản phẩm cùng nhóm</h2>
+            <div className="grid grid-cols-2 gap-3 md:gap-5 lg:grid-cols-4">{related.map((item) => <ProductCard product={item} headingLevel={3} key={item.id} />)}</div>
+          </div>
+        </section>
+      ) : null}
     </main>
   );
 }

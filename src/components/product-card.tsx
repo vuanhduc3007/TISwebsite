@@ -1,31 +1,20 @@
-import { IconArrowUpRight } from "@tabler/icons-react";
 import Image from "next/image";
 import Link from "next/link";
-import type { Product } from "@/lib/products-contract";
+import type { ProductSummary } from "@/lib/products-contract";
 
-export function ProductCard({ product, priority = false }: { product: Product; priority?: boolean }) {
+export function ProductCard({ product, priority = false, headingLevel = 2 }: { product: ProductSummary; priority?: boolean; headingLevel?: 2 | 3 }) {
+  const Heading = headingLevel === 2 ? "h2" : "h3";
   return (
-    <article className="product-card group">
-      <div className="product-image-wrap">
-        <Image
-          src={product.image}
-          alt={product.imageAlt}
-          fill
-          priority={priority}
-          sizes="(min-width: 1536px) 20vw, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
-          className="object-contain p-3 transition duration-500 ease-out group-hover:scale-[1.04] sm:p-4"
-        />
+    <article className="product-card">
+      <div className="product-image">
+        <Image src={product.image} alt={product.imageAlt} fill priority={priority} sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw" className="object-contain p-3" />
       </div>
-      <div className="p-4 md:p-5">
-        <div className="flex items-center justify-between gap-3 text-xs font-bold">
-          <p className="truncate text-(--accent)">{product.brand}</p>
-          <p className="shrink-0 text-right text-(--ink-muted)">{product.price}</p>
-        </div>
-        <h2 className="product-card-title mt-2 text-(--ink)">{product.shortTitle}</h2>
-        <p className="product-card-description">{product.application}</p>
-        <Link className="mt-3 inline-flex min-h-10 items-center gap-2 text-xs font-bold text-(--ink) transition hover:text-(--accent)" href={`/products/${product.slug}`}>
-          Xem chi tiết <IconArrowUpRight size={16} width={16} height={16} stroke={1.8} aria-hidden="true" />
-        </Link>
+      <div className="flex flex-1 flex-col p-4">
+        {product.brand ? <p className="text-sm font-semibold text-[var(--ink-muted)]">{product.brand}</p> : null}
+        <Heading className="mt-0.5 line-clamp-3 text-base font-semibold leading-snug">
+          <Link className="stretched-link" href={product.path}>{product.title}</Link>
+        </Heading>
+        <p className="mt-auto pt-3 font-bold text-[var(--accent)]">{product.price}</p>
       </div>
     </article>
   );

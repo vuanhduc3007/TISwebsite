@@ -10,6 +10,7 @@ export type SupportTopic = {
   summary: string;
   checks: readonly string[];
   icon: SupportIcon;
+  updatedAt?: string | null;
 };
 
 export const supportTopics = [

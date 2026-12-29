@@ -1,11 +1,13 @@
 import "server-only";
 
+import { cache } from "react";
 import type { RowDataPacket } from "mysql2";
 import { featuredProjects } from "@/content/projects-data";
 import { DatabaseConfigurationError, getDatabasePool } from "@/lib/db";
 import { formatProjectCalendarDate } from "@/lib/calendar-date";
-import { resolveProjectImages, toProjectImageUrl } from "@/lib/project-image";
+import { coverFirst, toProjectImageUrl } from "@/lib/project-image";
 import type { Project, ProjectImage } from "@/lib/projects-contract";
+import { idFromSlug, projectPath } from "@/lib/seo/urls";
 
 type ProjectRow = RowDataPacket & {
   id: number;
@@ -17,6 +19,7 @@ type ProjectRow = RowDataPacket & {
   contract_date: string | null;
   date_display: string | null;
   is_highlight: number;
+  updated_at: Date | string | null;
 };
 
 type ProjectImageRow = RowDataPacket & {
@@ -37,7 +40,8 @@ const LIST_PROJECTS_QUERY = `
     contract_value_vnd,
     contract_date,
     date_display,
-    is_highlight
+    is_highlight,
+    updated_at
   FROM projects
   WHERE status = 'published' AND deleted_at IS NULL
   ORDER BY sort_order ASC, contract_value_vnd DESC, id DESC
@@ -56,41 +60,6 @@ const LIST_PROJECT_IMAGES_QUERY = `
   ORDER BY pi.project_id ASC, pi.sort_order ASC, pi.id ASC
 `;
 
-/*
-  Query gợi ý — lấy dự án kèm ảnh đại diện (cover) với fallback SQL khi chưa có album:
-
-  SELECT
-    p.id,
-    p.name,
-    p.client,
-    p.pillar,
-    p.location,
-    p.contract_value_vnd,
-    p.contract_date,
-    p.date_display,
-    p.is_highlight,
-    COALESCE(
-      (
-        SELECT pi.image_url
-        FROM project_images AS pi
-        WHERE pi.project_id = p.id
-        ORDER BY pi.sort_order ASC, pi.id ASC
-        LIMIT 1
-      ),
-      CASE p.pillar
-        WHEN 'it' THEN '/images/projects/hero_main.jpg'
-        WHEN 'me' THEN '/images/projects/electrical-panel-installation.jpg'
-        ELSE '/images/projects/cho-kim-tan-rooftop-panels-01.jpg'
-      END
-    ) AS cover_image_url
-  FROM projects AS p
-  WHERE p.status = 'published'
-  ORDER BY p.sort_order ASC, p.contract_value_vnd DESC, p.id DESC;
-
-  Lưu ý: app hiện dùng 2 query (projects + project_images) rồi gom ảnh ở TypeScript,
-  và gọi resolveProjectImages() khi album rỗng — an toàn hơn JSON_ARRAYAGG khi LEFT JOIN.
-*/
-
 function formatContractValue(value: number) {
   if (!Number.isFinite(value) || value <= 0) {
     return "Liên hệ";
@@ -99,56 +68,52 @@ function formatContractValue(value: number) {
   return `${new Intl.NumberFormat("vi-VN").format(value)} VNĐ`;
 }
 
-function mapImageRow(row: ProjectImageRow, projectName: string): ProjectImage {
+function mapImageRow(row: ProjectImageRow, projectName: string): ProjectImage | null {
+  const url = toProjectImageUrl(row.image_url);
+  if (!url) return null;
   const caption = row.caption?.trim();
-  return {
-    id: row.id,
-    url: toProjectImageUrl(row.image_url),
-    alt: caption ? `${projectName} — ${caption}` : projectName,
-    caption: caption || undefined
-  };
+  return { id: row.id, url, alt: caption ? `${projectName}: ${caption}` : projectName, caption: caption || undefined };
 }
 
 function mapProjectRow(row: ProjectRow, images: ProjectImage[]): Project {
   const valueNumber = Number(row.contract_value_vnd) || 0;
-
+  const name = row.name.trim();
+  const client = row.client.trim();
+  const updated = row.updated_at ? new Date(row.updated_at) : null;
   return {
     id: row.id,
-    name: row.name.trim(),
-    client: row.client.trim(),
+    path: projectPath({ id: row.id, name, client }),
+    name,
+    client,
     pillar: row.pillar,
     location: row.location?.trim() || undefined,
     valueNumber,
     value: formatContractValue(valueNumber),
     date: formatProjectCalendarDate(row.contract_date, row.date_display),
     isHighlight: Boolean(row.is_highlight),
-    images: resolveProjectImages(images, row.pillar, row.name.trim())
+    images: coverFirst(images),
+    updatedAt: updated && !Number.isNaN(updated.getTime()) ? updated.toISOString() : null
   };
 }
 
 function mapStaticProjects(): Project[] {
-  return featuredProjects.map((project, index) => {
-    const images: ProjectImage[] = (project.images ?? (project.image ? [project.image] : [])).map(
-      (url, imageIndex) => ({
-        id: index * 100 + imageIndex,
-        url: toProjectImageUrl(url),
-        alt: project.name
-      })
-    );
-
-    return {
-      id: index + 1,
-      name: project.name,
-      client: project.client,
-      pillar: project.pillar,
-      location: project.location,
-      valueNumber: project.valueNumber,
-      value: project.value,
-      date: project.date,
-      isHighlight: project.valueNumber === 22186327987,
-      images: resolveProjectImages(images, project.pillar, project.name)
-    };
-  });
+  return featuredProjects.map((project, index) => ({
+    id: index + 1,
+    path: projectPath({ id: index + 1, name: project.name, client: project.client }),
+    name: project.name,
+    client: project.client,
+    pillar: project.pillar,
+    location: project.location,
+    valueNumber: project.valueNumber,
+    value: project.value,
+    date: project.date,
+    isHighlight: project.valueNumber === 22186327987,
+    images: (project.images ?? (project.image ? [project.image] : [])).flatMap((path, imageIndex) => {
+      const url = toProjectImageUrl(path);
+      return url ? [{ id: index * 100 + imageIndex, url, alt: project.name }] : [];
+    }),
+    updatedAt: null
+  }));
 }
 
 async function queryProjectsFromDatabase() {
@@ -170,12 +135,12 @@ async function queryProjectsFromDatabase() {
 
   return projectRows.map((row) => {
     const imageRowsForProject = imagesByProject.get(row.id) ?? [];
-    const images = imageRowsForProject.map((imageRow) => mapImageRow(imageRow, row.name.trim()));
+    const images = imageRowsForProject.flatMap((imageRow) => mapImageRow(imageRow, row.name.trim()) ?? []);
     return mapProjectRow(row, images);
   });
 }
 
-export async function getProjects(): Promise<{ projects: Project[]; usedFallback: boolean; errorMessage?: string }> {
+export const getProjects = cache(async (): Promise<{ projects: Project[]; usedFallback: boolean; errorMessage?: string }> => {
   try {
     const projects = await queryProjectsFromDatabase();
     return { projects, usedFallback: false };
@@ -185,12 +150,22 @@ export async function getProjects(): Promise<{ projects: Project[]; usedFallback
     }
     return { projects: [], usedFallback: false, errorMessage: getProjectRepositoryErrorMessage(error) };
   }
+});
+
+/** Any address ending in the project id resolves; the page redirects to `path`. */
+export async function getProjectBySlug(slug: string) {
+  const id = idFromSlug(slug);
+  if (id === null) return null;
+  const { projects, errorMessage } = await getProjects();
+  if (errorMessage) throw new Error("PROJECTS_UNAVAILABLE");
+  const project = projects.find((item) => item.id === id);
+  const firstWord = (value: string) => value.split("-")[0];
+  return project && firstWord(slug) === firstWord(project.path.replace("/projects/", "")) ? project : null;
 }
 
 export function getProjectRepositoryErrorMessage(error: unknown) {
-  if (error instanceof DatabaseConfigurationError) {
-    return "Chưa có cấu hình kết nối MySQL cho website.";
-  }
-
-  return "Không thể tải danh sách dự án từ MySQL. Đang hiển thị dữ liệu dự phòng.";
+  console.error("[projects] database read failed", { code: (error as { code?: unknown })?.code ?? (error as Error)?.name });
+  return error instanceof DatabaseConfigurationError
+    ? "Danh sách dự án chưa sẵn sàng. Vui lòng gọi hotline để được tư vấn."
+    : "Danh sách dự án đang tạm gián đoạn. Vui lòng thử lại sau ít phút.";
 }

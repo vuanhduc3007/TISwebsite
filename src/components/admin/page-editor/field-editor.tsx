@@ -16,8 +16,8 @@ import {
 export type UploadImage = (file: File) => Promise<{ ok: true; url: string } | { ok: false; error: string }>;
 export type FieldContext = { images: readonly string[]; upload: UploadImage };
 
-const LINK_SUGGESTIONS = ["/", "/about", "/products", "/projects", "/news", "/contact", "#contact"];
-const ACCENT_PRESETS = ["#fdc800", "#f59e0b", "#ea580c", "#dc2626", "#16a34a", "#0f766e", "#0ea5e9", "#2563eb", "#7c3aed", "#183153"];
+const LINK_SUGGESTIONS = ["/", "/about", "/giai-phap", "/giai-phap/dien-mat-troi-mai-nha", "/giai-phap/cong-nghe-thong-tin", "/giai-phap/co-dien", "/products", "/projects", "/news", "/contact", "#contact"];
+const ACCENT_PRESETS = ["#0b6b3a", "#fdc800", "#f59e0b", "#ea580c", "#dc2626", "#16a34a", "#0f766e", "#0ea5e9", "#2563eb", "#7c3aed", "#183153"];
 
 function move<T>(list: readonly T[], from: number, to: number) {
   if (to < 0 || to >= list.length) return [...list];
@@ -102,7 +102,7 @@ function ImageField({ field, value, onChange, context }: { field: FieldSpec; val
   );
 }
 
-function ColorField({ field, value, onChange }: { field: FieldSpec; value: string; onChange: (value: string) => void }) {
+function ColorField({ field, value, onChange }: { field: Extract<FieldSpec, { kind: "color" }>; value: string; onChange: (value: string) => void }) {
   const valid = /^#[0-9a-f]{6}$/i.test(value);
   const onAccent = valid && contrastRatio(value, "#000000") >= contrastRatio(value, "#ffffff") ? "#111111" : "#ffffff";
   const ratio = valid ? contrastRatio(value, onAccent) : 0;
@@ -111,7 +111,7 @@ function ColorField({ field, value, onChange }: { field: FieldSpec; value: strin
     <div className="pe-field">
       <span>{field.label}</span>
       <div className="pe-color-row">
-        <input type="color" value={valid ? value : "#fdc800"} onChange={(event) => onChange(event.target.value)} aria-label="Chọn màu" />
+        <input type="color" value={valid ? value : field.initial} onChange={(event) => onChange(event.target.value)} aria-label="Chọn màu" />
         <input type="text" value={value} onChange={(event) => onChange(event.target.value.trim())} maxLength={7} aria-label="Mã màu" />
         {ACCENT_PRESETS.map((preset) => (
           <button key={preset} type="button" className="pe-swatch" style={{ background: preset }} aria-pressed={preset === value.toLowerCase()} aria-label={`Màu ${preset}`} onClick={() => onChange(preset)} />
@@ -122,7 +122,7 @@ function ColorField({ field, value, onChange }: { field: FieldSpec; value: strin
           <span className="ps-preview-chip" style={{ display: "inline-flex", padding: "8px 14px", borderRadius: 10, background: value, color: onAccent, fontWeight: 800 }}>Nút mẫu</span>
           <span className="pe-contrast">
             Chữ trên nút: {onAccent === "#ffffff" ? "trắng" : "đen"} (tương phản {ratio.toFixed(1)}:1{ratio < 4.5 ? " – hơi thấp" : ""}).
-            {onLight < 3 ? " Màu này khá nhạt khi dùng làm chữ trên nền trắng." : ""}
+            {onLight < 3 ? " Khi dùng làm chữ trên nền trắng, website tự làm đậm màu này." : ""}
           </span>
         </div>
       ) : <small className="admin-error">Màu phải có dạng #RRGGBB.</small>}

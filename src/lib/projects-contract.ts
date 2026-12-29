@@ -7,8 +7,16 @@ export type ProjectImage = {
   caption?: string;
 };
 
+export const PILLAR_LABELS: Record<ProjectPillar, string> = {
+  renewable: "Năng lượng tái tạo",
+  it: "Công nghệ thông tin",
+  me: "Cơ điện và HVAC"
+};
+
 export type Project = {
   id: number;
+  /** Canonical public address. */
+  path: string;
   name: string;
   client: string;
   pillar: ProjectPillar;
@@ -17,5 +25,7 @@ export type Project = {
   value: string;
   date: string;
   isHighlight: boolean;
+  /** Real photos only; empty means the project is shown as a text card. */
   images: ProjectImage[];
+  updatedAt: string | null;
 };

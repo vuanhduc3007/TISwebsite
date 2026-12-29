@@ -1,63 +1,37 @@
-import type { ProjectImage, ProjectPillar } from "@/lib/projects-contract";
-
-const PROJECT_IMAGE_FALLBACK = "/images/projects/hero_main.jpg";
-
-/** Ảnh mặc định theo lĩnh vực khi dự án chưa có album trong `project_images`. */
-export const PROJECT_PLACEHOLDER_BY_PILLAR: Record<ProjectPillar, string> = {
-  it: "/images/projects/hero_main.jpg",
-  me: "/images/projects/electrical-panel-installation.jpg",
-  renewable: "/images/projects/cho-kim-tan-rooftop-panels-01.jpg"
-};
+// Stock pictures that were once attached to projects they do not show. The
+// project is presented as a text card until a real photo is uploaded in Admin.
+const ILLUSTRATIVE_IMAGES = new Set([
+  "/images/projects/cam_an_ninh/1.jpg",
+  "/images/projects/mang_am_thanh/1.jpg",
+  "/images/projects/electrical-panel-installation.jpg",
+  "/images/projects/hero_main.jpg",
+  "/images/projects/bess_facility.jpg",
+  "/images/projects/technician_solar.jpg"
+]);
 
 function isUnsafeSegment(segment: string) {
   return segment === "." || segment === ".." || segment.includes("\0");
 }
 
-export function toProjectImageUrl(value: string | null | undefined) {
+/** Public URL of a real project photo, or null when there is nothing safe to show. */
+export function toProjectImageUrl(value: string | null | undefined): string | null {
   const rawValue = value?.trim();
-  if (!rawValue) {
-    return PROJECT_IMAGE_FALLBACK;
-  }
+  if (!rawValue) return null;
+  if (/^https:\/\//i.test(rawValue)) return rawValue;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(rawValue)) return null;
 
-  if (/^https?:\/\//i.test(rawValue)) {
-    return rawValue;
-  }
-
-  const normalized = rawValue.replaceAll("\\", "/").replace(/^\/+/, "");
-  const segments = normalized.split("/").filter(Boolean);
-
-  if (!segments.length || segments.some(isUnsafeSegment)) {
-    return PROJECT_IMAGE_FALLBACK;
-  }
+  const segments = rawValue.replaceAll("\\", "/").split("/").filter(Boolean);
+  if (!segments.length || segments.some(isUnsafeSegment)) return null;
 
   const path = segments[0] === "images" ? segments.join("/") : `images/projects/${segments.join("/")}`;
-  return `/${path.split("/").map(encodeURIComponent).join("/")}`;
+  const url = `/${path.split("/").map(encodeURIComponent).join("/")}`;
+  return ILLUSTRATIVE_IMAGES.has(url) ? null : url;
 }
 
-export function getProjectPlaceholderUrl(pillar: ProjectPillar) {
-  return PROJECT_PLACEHOLDER_BY_PILLAR[pillar] ?? PROJECT_IMAGE_FALLBACK;
+// Real photos, but not the first impression of a safe work site: they stay in
+// the album and never lead a card.
+const NOT_A_COVER = new Set(["/images/projects/cho_kim_tan/1.jpg"]);
+
+export function coverFirst<T extends { url: string }>(images: readonly T[]): T[] {
+  return [...images.filter((image) => !NOT_A_COVER.has(image.url)), ...images.filter((image) => NOT_A_COVER.has(image.url))];
 }
-
-export function createPlaceholderProjectImage(pillar: ProjectPillar, projectName: string): ProjectImage {
-  return {
-    id: 0,
-    url: getProjectPlaceholderUrl(pillar),
-    alt: projectName,
-    caption: "Ảnh minh họa dự án"
-  };
-}
-
-/** Luôn trả về ít nhất 1 ảnh để UI không bị trống. */
-export function resolveProjectImages(
-  images: ProjectImage[] | null | undefined,
-  pillar: ProjectPillar,
-  projectName: string
-) {
-  if (images?.length) {
-    return images;
-  }
-
-  return [createPlaceholderProjectImage(pillar, projectName)];
-}
-
-export { PROJECT_IMAGE_FALLBACK };

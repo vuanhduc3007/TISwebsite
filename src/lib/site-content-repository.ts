@@ -43,6 +43,7 @@ type SupportRow = RowDataPacket & {
   summary: string;
   checks: unknown;
   icon: SupportIcon;
+  updated_at: Date | string | null;
 };
 
 function parseChecks(value: unknown): string[] {
@@ -52,11 +53,11 @@ function parseChecks(value: unknown): string[] {
 
 // Published support topics from the CMS. Before migration 002 (or without a
 // database) the built-in topics are shown so the page never renders empty.
-export async function getPublishedSupportTopics(): Promise<SupportTopic[]> {
+export const getPublishedSupportTopics = cache(async (): Promise<SupportTopic[]> => {
   await connection();
   try {
     const [rows] = await getDatabasePool().query<SupportRow[]>(`
-      SELECT slug, category, title, summary, checks, icon
+      SELECT slug, category, title, summary, checks, icon, updated_at
       FROM support_topics
       WHERE status = 'published'
       ORDER BY sort_order ASC, id ASC
@@ -68,7 +69,8 @@ export async function getPublishedSupportTopics(): Promise<SupportTopic[]> {
       title: row.title,
       summary: row.summary,
       checks: parseChecks(row.checks),
-      icon: row.icon
+      icon: row.icon,
+      updatedAt: row.updated_at ? new Date(row.updated_at).toISOString() : null
     }));
   } catch (error) {
     if (errorCode(error) !== "ER_NO_SUCH_TABLE" && errorCode(error) !== "DatabaseConfigurationError") {
@@ -76,4 +78,4 @@ export async function getPublishedSupportTopics(): Promise<SupportTopic[]> {
     }
     return [...defaultSupportTopics];
   }
-}
+});

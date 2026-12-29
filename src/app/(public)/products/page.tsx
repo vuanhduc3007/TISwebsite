@@ -1,41 +1,38 @@
-import type { Metadata } from "next";
 import { PageSections } from "@/components/page-sections/page-sections";
 import { ProductCatalog } from "@/components/product-catalog";
 import { ProductCatalogState } from "@/components/product-catalog-state";
 import { getPageLayout } from "@/lib/page-builder/repository";
-import { getProductRepositoryErrorMessage, getProducts } from "@/lib/products-repository";
-import type { Product } from "@/lib/products-contract";
+import { getCatalog } from "@/lib/product-catalog-data";
+import { getProductRepositoryErrorMessage } from "@/lib/products-repository";
+import { layoutPageMetadata } from "@/lib/seo/pages";
 
-export const metadata: Metadata = {
-  title: "Sản phẩm"
-};
-
+export const metadata = layoutPageMetadata("products");
 export const dynamic = "force-dynamic";
-export const revalidate = 0;
+
+async function loadCatalog() {
+  try {
+    return { catalog: await getCatalog(), error: null };
+  } catch (error) {
+    return { catalog: null, error: getProductRepositoryErrorMessage(error) };
+  }
+}
 
 export default async function ProductsPage() {
-  let products: Product[] = [];
-  let errorMessage: string | null = null;
-
-  try {
-    products = await getProducts();
-  } catch (error) {
-    errorMessage = getProductRepositoryErrorMessage(error);
-  }
-
+  const [document, { catalog, error }] = await Promise.all([getPageLayout("products"), loadCatalog()]);
   return (
     <PageSections
-      document={await getPageLayout("products")}
+      page="products"
+      document={document}
       slots={{
-        productCatalog: (section) => errorMessage ? (
-          <ProductCatalogState variant="error" message={errorMessage} />
-        ) : products.length === 0 ? (
-          <ProductCatalogState variant="empty" message="Hiện chưa có sản phẩm nào trong cơ sở dữ liệu." />
+        productCatalog: (section) => !catalog ? (
+          <ProductCatalogState title="Chưa hiển thị được sản phẩm" message={error ?? ""} />
+        ) : catalog.products.length === 0 ? (
+          <ProductCatalogState title="Danh mục đang được cập nhật" message="Gửi mã thiết bị bạn cần, TIS sẽ kiểm tra nguồn hàng và báo giá." />
         ) : (
           <ProductCatalog
-            products={products}
+            products={catalog.products}
+            categories={section.data.showCategoryNav === true ? catalog.links : []}
             layout={section.variant === "large" ? "large" : "comfortable"}
-            showCategoryNav={section.data.showCategoryNav === true}
           />
         )
       }}
