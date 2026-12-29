@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { AboutBlueprintHero } from "@/components/about-blueprint-hero";
 import { JsonLd } from "@/components/json-ld";
-import { PageIntro } from "@/components/page-intro";
 import { FaqList } from "@/components/page-sections/page-sections";
 import { ProductCatalog } from "@/components/product-catalog";
 import { CATEGORY_CONTENT } from "@/content/product-categories";
@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: CategoryPageProps): Promise<M
 }
 
 export default async function CategoryPage({ params }: CategoryPageProps) {
-  const { category, links, products } = await getCatalog((await params).slug);
+  const { category, products } = await getCatalog((await params).slug);
   if (!category) notFound();
   const content = contentFor(category.slug, category.name);
   const path = categoryPath(category.slug);
@@ -42,11 +42,14 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
         itemListNode(products.map((product) => ({ label: product.title, path: product.path })), absoluteUrl),
         ...(content.questions.length ? [faqNode(content.questions)] : [])
       ]} />
-      <PageIntro crumbs={[PAGE_SEO.products.crumb, { label: category.name, path }]} title={content.title} description={content.intro} />
-      <ProductCatalog products={products} categories={links} />
+      <AboutBlueprintHero
+        crumbs={[PAGE_SEO.products.crumb, { label: category.name, path }]}
+        titleId="category-title" eyebrow="// Danh mục sản phẩm" title={content.title} description={content.intro} signature="" metrics={[]}
+      />
+      <ProductCatalog products={products} />
       {content.questions.length ? (
-        <section className="ps-section" data-tone="muted" aria-labelledby="category-questions">
-          <div className="site-shell grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-16">
+        <section className="site-shell pb-24" aria-labelledby="category-questions">
+          <div className="content-panel mx-auto max-w-4xl">
             <h2 id="category-questions">Hỏi trước khi mua</h2>
             <FaqList items={content.questions} />
           </div>

@@ -5,7 +5,7 @@ import type { RowDataPacket } from "mysql2";
 import { featuredProjects } from "@/content/projects-data";
 import { DatabaseConfigurationError, getDatabasePool } from "@/lib/db";
 import { formatProjectCalendarDate } from "@/lib/calendar-date";
-import { coverFirst, toProjectImageUrl } from "@/lib/project-image";
+import { coverFirst, illustrationCaption, toProjectImageUrl } from "@/lib/project-image";
 import type { Project, ProjectImage } from "@/lib/projects-contract";
 import { idFromSlug, projectPath } from "@/lib/seo/urls";
 
@@ -71,6 +71,8 @@ function formatContractValue(value: number) {
 function mapImageRow(row: ProjectImageRow, projectName: string): ProjectImage | null {
   const url = toProjectImageUrl(row.image_url);
   if (!url) return null;
+  const illustration = illustrationCaption(url);
+  if (illustration) return { id: row.id, url, alt: illustration, caption: illustration };
   const caption = row.caption?.trim();
   return { id: row.id, url, alt: caption ? `${projectName}: ${caption}` : projectName, caption: caption || undefined };
 }
@@ -110,7 +112,7 @@ function mapStaticProjects(): Project[] {
     isHighlight: project.valueNumber === 22186327987,
     images: (project.images ?? (project.image ? [project.image] : [])).flatMap((path, imageIndex) => {
       const url = toProjectImageUrl(path);
-      return url ? [{ id: index * 100 + imageIndex, url, alt: project.name }] : [];
+      return url ? [{ id: index * 100 + imageIndex, url, alt: illustrationCaption(url) ?? project.name, caption: illustrationCaption(url) }] : [];
     }),
     updatedAt: null
   }));

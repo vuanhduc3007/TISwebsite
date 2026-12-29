@@ -30,8 +30,8 @@ export function ThemeToggle() {
 
   const label = dark ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối";
   return (
-    <button className="icon-button" type="button" onClick={toggle} aria-label={label} title={label}>
-      {dark ? <IconSun size={20} stroke={1.8} aria-hidden="true" /> : <IconMoon size={20} stroke={1.8} aria-hidden="true" />}
+    <button className="theme-toggle" type="button" onClick={toggle} aria-label={label} title={label}>
+      {dark ? <IconSun size={18} strokeWidth={1.8} aria-hidden="true" /> : <IconMoon size={18} strokeWidth={1.8} aria-hidden="true" />}
     </button>
   );
 }

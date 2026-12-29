@@ -108,25 +108,25 @@ test("header and footer enforce their dependent fields", () => {
 });
 
 test("theme CSS contains only validated colours and picks a readable button text colour", () => {
-  const brand = buildThemeCss({ accent: "#0b6b3a", button: "#fdc800", radius: "normal" });
-  assert.match(brand, /--button:#fdc800;--on-button:#111111/);
-  assert.match(brand, /--accent-fill:#0b6b3a;--on-accent:#ffffff/);
-  assert.match(brand, /html\[data-theme="light"\]\{[^}]*--accent:#0b6b3a/);
-  const blue = buildThemeCss({ accent: "#0b6b3a", button: "#1d4ed8", radius: "rounded" });
-  assert.match(blue, /--on-button:#ffffff/);
+  const yellow = buildThemeCss({ accent: "#fdc800", radius: "normal" });
+  assert.match(yellow, /--on-accent:#111111/);
+  const blue = buildThemeCss({ accent: "#1d4ed8", radius: "rounded" });
+  assert.match(blue, /--on-accent:#ffffff/);
   assert.match(blue, /--radius-button:999px/);
-  const hostile = buildThemeCss({ accent: "red;}body{display:none", button: "</style><script>", radius: "x;}" });
-  assert.ok(!hostile.includes("display:none") && !hostile.includes("<"));
-  assert.match(hostile, /--accent-fill:#0b6b3a/);
-  rejects(() => sanitizeLayoutDocument("theme", { data: { accent: "red", button: "#fdc800", radius: "normal" } }), /#RRGGBB/);
+  const hostile = buildThemeCss({ accent: "red;}body{display:none", radius: "x;}" });
+  assert.ok(!hostile.includes("display:none"));
+  assert.match(hostile, /--accent:#fdc800/);
+  rejects(() => sanitizeLayoutDocument("theme", { data: { accent: "red", radius: "normal" } }), /#RRGGBB/);
 });
 
-test("brand colour text is readable on every surface, whatever the owner picks", () => {
-  for (const accent of ["#0b6b3a", "#fdc800", "#1d4ed8", "#ffffff", "#000000", "#b91c1c", "#7dd3fc"]) {
-    for (const surface of ["#ffffff", "#f7f9f7", "#edf2ee"]) assert.ok(contrastRatio(accentOnLight(accent), surface) >= 4.5, `${accent} on ${surface}`);
-    for (const surface of ["#0c1410", "#131d17", "#1a271f", "#0e2a1b"]) assert.ok(contrastRatio(accentOnDark(accent), surface) >= 4.5, `${accent} on ${surface}`);
+test("small accent text is readable on every surface, whatever the owner picks", () => {
+  assert.equal(accentOnDark("#fdc800"), "#fdc800");
+  for (const accent of ["#fdc800", "#1d4ed8", "#ffffff", "#000000", "#b91c1c", "#7dd3fc"]) {
+    for (const surface of ["#ffffff", "#f4f6f8", "#f0f3f6"]) assert.ok(contrastRatio(accentOnLight(accent), surface) >= 4.5, `${accent} on ${surface}`);
+    for (const surface of ["#0a111a", "#101925", "#182433", "#0f172a", "#1c2942"]) assert.ok(contrastRatio(accentOnDark(accent), surface) >= 4.5, `${accent} on ${surface}`);
   }
-  assert.equal(accentOnLight("#0b6b3a"), "#0b6b3a");
+  const css = buildThemeCss({ accent: "#fdc800", radius: "normal" });
+  assert.match(css, new RegExp(`html\\[data-theme="light"\\]\\{[^}]*--accent:#fdc800;--accent-text:${accentOnLight("#fdc800")}`));
 });
 
 test("body and secondary text meet 4.5:1 on every site surface", () => {
@@ -143,20 +143,16 @@ test("body and secondary text meet 4.5:1 on every site surface", () => {
 
 test("a layout stored before new fields existed keeps the owner's design", () => {
   const theme = parseStoredLayout("theme", { v: 1, doc: { data: { accent: "#fdc800", radius: "sharp" } } });
-  assert.deepEqual(theme.data, { accent: "#fdc800", button: "#fdc800", radius: "sharp" });
+  assert.deepEqual(theme.data, { accent: "#fdc800", radius: "sharp" });
   const page = parseStoredLayout("about", { v: 1, doc: { sections: [{
     id: "values", type: "cards", variant: "cards", hidden: false, tone: "default", spacing: "normal",
     data: { title: "Giá trị", description: "", columns: "2", items: [{ icon: "sun", title: "Một", subtitle: "", description: "" }] }
   }] } });
-  assert.deepEqual(page.sections[0].data.items[0], { icon: "sun", title: "Một", subtitle: "", description: "", image: "", imageAlt: "", href: "" });
+  assert.deepEqual(page.sections[0].data.items[0], { icon: "sun", title: "Một", subtitle: "", description: "", href: "" });
 });
 
-test("built-in copy avoids decorative labels and dashes", () => {
-  for (const key of LAYOUT_KEYS) {
-    const copy = JSON.stringify(defaultLayoutDocument(key)).replace(/https:[^"\\ ]+/g, "");
-    assert.ok(!/[\u2013\u2014]/.test(copy), key);
-    assert.ok(!/"\/\/ |Solar Shop/.test(copy), key);
-  }
+test("built-in copy does not expose internal system names", () => {
+  for (const key of LAYOUT_KEYS) assert.ok(!/Solar Shop|DATABASE/.test(JSON.stringify(defaultLayoutDocument(key))), key);
 });
 
 class FakeConnection {

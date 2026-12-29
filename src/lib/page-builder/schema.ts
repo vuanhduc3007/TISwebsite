@@ -46,7 +46,7 @@ export type FieldSpec =
   | (BaseField & { kind: "icon" })
   | (BaseField & { kind: "select"; options: readonly Option[] })
   | (BaseField & { kind: "boolean" })
-  | (BaseField & { kind: "color"; initial: string })
+  | (BaseField & { kind: "color" })
   | (BaseField & { kind: "mapUrl" })
   | (BaseField & { kind: "strings"; maxItems: number; itemMax: number; itemLabel: string })
   | (BaseField & { kind: "choices"; options: readonly Option[] })
@@ -95,10 +95,6 @@ export function layoutKeyLabel(key: LayoutKey) {
 // ---------------------------------------------------------------------------
 // Global areas
 
-// Green and sun yellow are taken from the TIS logo.
-export const DEFAULT_ACCENT = "#0b6b3a";
-export const DEFAULT_BUTTON = "#fdc800";
-
 export const RADIUS_OPTIONS = [
   { value: "sharp", label: "Vuông vức" },
   { value: "normal", label: "Bo vừa (mặc định)" },
@@ -107,8 +103,7 @@ export const RADIUS_OPTIONS = [
 
 export const GLOBAL_FIELDS: Record<GlobalKey, readonly FieldSpec[]> = {
   theme: [
-    { kind: "color", key: "accent", initial: DEFAULT_ACCENT, label: "Màu thương hiệu", help: "Dùng cho chữ nhấn, liên kết, biểu tượng và dải màu. Website tự làm đậm hoặc nhạt màu này khi cần để chữ luôn đủ tương phản." },
-    { kind: "color", key: "button", initial: DEFAULT_BUTTON, label: "Màu nút chính", help: "Nền của các nút kêu gọi hành động. Màu chữ trên nút tự chọn đen hoặc trắng." },
+    { kind: "color", key: "accent", label: "Màu nhấn", help: "Dùng cho nút, số liệu nổi bật, biểu tượng. Màu chữ trên nút tự chọn đen hoặc trắng để đủ tương phản." },
     { kind: "select", key: "radius", label: "Độ bo góc thẻ và nút", options: RADIUS_OPTIONS }
   ],
   header: [
@@ -158,7 +153,7 @@ export type Spacing = (typeof SPACINGS)[number]["value"];
 
 export const SECTION_TYPES = [
   "hero", "pageHeader", "cards", "stats", "text", "columns", "checklist", "imageText", "cta",
-  "companyInfo", "team", "partners", "faq", "featuredProjects", "productCatalog", "projectsGrid", "contactForm"
+  "companyInfo", "team", "partners", "faq", "productCatalog", "projectsGrid", "contactForm"
 ] as const;
 export type SectionType = (typeof SECTION_TYPES)[number];
 
@@ -207,7 +202,7 @@ export const SECTION_SPECS: Record<SectionType, SectionSpec> = {
     ]
   },
   pageHeader: {
-    label: "Đầu trang con",
+    label: "Đầu trang kiểu bản vẽ",
     description: "Tiêu đề trang, mô tả và các số liệu nổi bật (như trang Giới thiệu).",
     variants: [
       { value: "metrics-side", label: "Số liệu bên phải" },
@@ -236,9 +231,7 @@ export const SECTION_SPECS: Record<SectionType, SectionSpec> = {
     variants: [
       { value: "cards", label: "Thẻ có biểu tượng tròn" },
       { value: "icon-grid", label: "Lưới biểu tượng gọn" },
-      { value: "numbered", label: "Danh sách đánh số" },
-      { value: "showcase", label: "Thẻ ảnh, thẻ đầu tiên lớn nhất" },
-      { value: "steps", label: "Quy trình theo thứ tự" }
+      { value: "numbered", label: "Danh sách đánh số" }
     ],
     toneable: true,
     fields: [
@@ -252,8 +245,6 @@ export const SECTION_SPECS: Record<SectionType, SectionSpec> = {
           { kind: "text", key: "title", label: "Tiêu đề", max: 100, required: true },
           { kind: "text", key: "subtitle", label: "Dòng phụ", max: 100 },
           { kind: "textarea", key: "description", label: "Mô tả", max: 500, rows: 2 },
-          { kind: "image", key: "image", label: "Ảnh (kiểu Thẻ ảnh)" },
-          { kind: "text", key: "imageAlt", label: "Mô tả ảnh", max: 160 },
           { kind: "href", key: "href", label: "Liên kết khi bấm vào thẻ" }
         ]
       }
@@ -442,22 +433,6 @@ export const SECTION_SPECS: Record<SectionType, SectionSpec> = {
           { kind: "textarea", key: "answer", label: "Trả lời", max: 1500, rows: 4, required: true, help: "Trả lời thẳng ở câu đầu tiên, giải thích thêm ở các câu sau." }
         ]
       }
-    ]
-  },
-  featuredProjects: {
-    label: "Dự án tiêu biểu",
-    description: "Các dự án mới nhất có ảnh thật, lấy tự động từ mục Dự án.",
-    variants: [{ value: "default", label: "Một dự án lớn và các dự án nhỏ" }],
-    toneable: true,
-    fields: [
-      { kind: "text", key: "title", label: "Tiêu đề khối", max: 140 },
-      { kind: "textarea", key: "description", label: "Mô tả khối", max: 600, rows: 2 },
-      { kind: "select", key: "pillar", label: "Lĩnh vực", options: [
-        { value: "all", label: "Tất cả" }, { value: "renewable", label: "Năng lượng tái tạo" }, { value: "it", label: "Công nghệ thông tin" }, { value: "me", label: "Cơ điện" }
-      ] },
-      { kind: "select", key: "limit", label: "Số dự án", options: [{ value: "3", label: "3 dự án" }, { value: "1", label: "1 dự án" }, { value: "2", label: "2 dự án" }] },
-      { kind: "text", key: "linkLabel", label: "Liên kết – chữ", max: 40 },
-      { kind: "href", key: "linkHref", label: "Liên kết – địa chỉ" }
     ]
   },
   productCatalog: {
@@ -811,11 +786,8 @@ export function contrastRatio(a: string, b: string) {
   return (high + 0.05) / (low + 0.05);
 }
 
-// The least favourable surface text sits on in each mode (see globals.css).
-const DARK_SURFACE = "#1c2b22";
-const LIGHT_SURFACE = "#edf2ee";
-const BLACK = [0, 0, 0] as const;
-const WHITE = [255, 255, 255] as const;
+const DARK_SURFACE = "#1c2942";
+const LIGHT_SURFACE = "#f0f3f6";
 
 function readableOn(color: string, surface: string, target: readonly number[], fallback: string) {
   for (let step = 0; step <= 20; step += 1) {
@@ -825,51 +797,38 @@ function readableOn(color: string, surface: string, target: readonly number[], f
   return fallback;
 }
 
-/** The accent, lightened just enough to read as text on dark site surfaces. */
+/** The accent, lightened just enough to read as text on the darkest site surfaces. */
 export function accentOnDark(accent: string) {
-  return readableOn(accent, DARK_SURFACE, WHITE, "#ffffff");
+  return readableOn(accent, DARK_SURFACE, [255, 255, 255], "#ffffff");
 }
 
-/** The accent, darkened just enough to read as text on light site surfaces. */
+/** The accent, darkened just enough to read as small text on light site surfaces. */
 export function accentOnLight(accent: string) {
-  return readableOn(accent, LIGHT_SURFACE, BLACK, "#111111");
-}
-
-function inkOn(fill: string) {
-  return contrastRatio(fill, "#111111") >= contrastRatio(fill, "#ffffff") ? "#111111" : "#ffffff";
+  return readableOn(accent, LIGHT_SURFACE, [0, 0, 0], "#111111");
 }
 
 const RADIUS_VALUES: Record<string, { card: string; button: string }> = {
-  sharp: { card: "2px", button: "2px" },
-  normal: { card: "12px", button: "8px" },
-  rounded: { card: "24px", button: "999px" }
+  sharp: { card: "4px", button: "4px" },
+  normal: { card: "16px", button: "12px" },
+  rounded: { card: "26px", button: "999px" }
 };
-
-function hexColor(value: unknown, fallback: string) {
-  return typeof value === "string" && /^#[0-9a-f]{6}$/.test(value) ? value : fallback;
-}
 
 // CSS custom properties for the chosen theme. Inputs are sanitized hex colors
 // and enumerated radius names, so the generated CSS cannot carry injection.
 export function buildThemeCss(theme: FieldValues) {
-  const accent = hexColor(theme.accent, DEFAULT_ACCENT);
-  const button = hexColor(theme.button, DEFAULT_BUTTON);
+  const accent = typeof theme.accent === "string" && /^#[0-9a-f]{6}$/.test(theme.accent) ? theme.accent : "#fdc800";
   const radius = RADIUS_VALUES[String(theme.radius)] ?? RADIUS_VALUES.normal;
-  const onAccent = inkOn(accent);
-  const onButton = inkOn(button);
-  const onLight = accentOnLight(accent);
+  const onAccent = contrastRatio(accent, "#000000") >= contrastRatio(accent, "#ffffff") ? "#111111" : "#ffffff";
+  const strongLight = mix(accent, [0, 0, 0], 0.1);
+  const strongDark = mix(accent, [255, 255, 255], 0.15);
   const onDark = accentOnDark(accent);
-  // A button that would vanish into the accent band switches to the band's ink.
-  const bandButton = contrastRatio(accent, button) >= 1.8 ? button : onAccent;
-  // --accent is for text, icons and rules and is always readable on the page.
-  // --accent-fill and --button are the exact chosen colours; they are only used
-  // behind --on-accent and --on-button text.
-  const shared = `--accent-fill:${accent};--on-accent:${onAccent};--accent-on-dark:${onDark};`
-    + `--button:${button};--on-button:${onButton};--button-hover:${mix(button, onButton === "#111111" ? BLACK : WHITE, 0.1)};`
-    + `--band-button:${bandButton};--on-band-button:${inkOn(bandButton)};`
-    + `--radius-card:${radius.card};--radius-button:${radius.button};`;
-  return `:root,html[data-theme="light"]{${shared}--accent:${onLight};--focus:${onLight};--accent-soft:${mix(accent, WHITE, 0.9)};}`
-    + `html[data-theme="dark"]{${shared}--accent:${onDark};--focus:${onDark};--accent-soft:${mix(accent, BLACK, 0.55)};}`;
+  // --accent-text is the accent for small text and always meets 4.5:1.
+  // --accent is used for icons, rules and large figures; --button/--accent-fill are the
+  // exact chosen color used behind --on-accent text. On dark surfaces (dark mode,
+  // dark bands and heroes) text accents switch to a lightened, readable variant.
+  const shared = `--button:${accent};--accent-fill:${accent};--on-accent:${onAccent};--accent-on-dark:${onDark};--radius-card:${radius.card};--radius-button:${radius.button};`;
+  return `:root,html[data-theme="light"]{${shared}--accent:${accent};--accent-text:${accentOnLight(accent)};--focus:${accent};--accent-strong:${strongLight};--button-hover:${strongLight};--accent-soft:${mix(accent, [255, 255, 255], 0.93)};}`
+    + `html[data-theme="dark"]{${shared}--accent:${onDark};--accent-text:${onDark};--focus:${onDark};--accent-strong:${strongDark};--button-hover:${strongDark};--accent-soft:${mix(accent, [0, 0, 0], 0.8)};}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -890,7 +849,7 @@ export function emptyFieldValues(fields: readonly FieldSpec[]): FieldValues {
     switch (field.kind) {
       case "select": output[field.key] = field.options[0]?.value ?? ""; break;
       case "boolean": output[field.key] = false; break;
-      case "color": output[field.key] = field.initial; break;
+      case "color": output[field.key] = "#fdc800"; break;
       case "strings":
       case "choices": output[field.key] = []; break;
       case "list": output[field.key] = Array.from({ length: field.minItems }, () => emptyFieldValues(field.fields)); break;

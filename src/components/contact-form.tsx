@@ -63,42 +63,31 @@ export function ContactForm({ prefill = "", hotline }: { prefill?: string; hotli
     if (errors[field]) setErrors((current) => ({ ...current, [field]: undefined }));
   }
 
-  if (state === "success") {
-    return (
-      <div className="mt-6 rounded-[var(--radius-button)] bg-[var(--accent-soft)] p-5" role="status">
-        <p className="text-lg font-bold">Đã nhận yêu cầu của bạn</p>
-        <p className="mt-1">Kỹ thuật viên sẽ gọi lại theo số bạn để lại. Cần gấp, hãy gọi {hotline}.</p>
-        <button className="button-secondary button-small mt-4" type="button" onClick={() => setState("idle")}>Gửi yêu cầu khác</button>
-      </div>
-    );
-  }
-
   const describe = (field: Field, help?: string) => [errors[field] ? `contact-${field}-error` : "", help ?? ""].filter(Boolean).join(" ") || undefined;
-  const error = (field: Field) => errors[field] ? <p className="field-error" id={`contact-${field}-error`}>{errors[field]}</p> : null;
+  const error = (field: Field) => errors[field] ? <p className="form-message form-error" id={`contact-${field}-error`}>{errors[field]}</p> : null;
 
   return (
-    <form className="mt-6 grid gap-5" noValidate onSubmit={handleSubmit} aria-busy={submitting}>
-      <div className="grid gap-5 sm:grid-cols-2">
-        <div className="field">
-          <label htmlFor="contact-name">Họ và tên</label>
-          <input className="control" id="contact-name" name="name" autoComplete="name" maxLength={120} readOnly={submitting} aria-invalid={Boolean(errors.name)} aria-describedby={describe("name")} onChange={() => clearError("name")} />
-          {error("name")}
-        </div>
-        <div className="field">
-          <label htmlFor="contact-phone">Số điện thoại</label>
-          <input className="control" id="contact-phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" maxLength={40} readOnly={submitting} aria-invalid={Boolean(errors.phone)} aria-describedby={describe("phone")} onChange={() => clearError("phone")} />
-          {error("phone")}
-        </div>
+    <form className="contact-form" noValidate onSubmit={handleSubmit} aria-busy={submitting}>
+      <div className="form-row">
+        <label htmlFor="contact-name">Họ và tên</label>
+        <input id="contact-name" name="name" autoComplete="name" maxLength={120} readOnly={submitting} aria-invalid={Boolean(errors.name)} aria-describedby={describe("name")} onChange={() => clearError("name")} />
+        {error("name")}
       </div>
-      <div className="field">
-        <label htmlFor="contact-need">Bạn cần gì?</label>
-        <textarea className="control" id="contact-need" name="need" rows={5} maxLength={4000} defaultValue={prefill} readOnly={submitting} aria-invalid={Boolean(errors.need)} aria-describedby={describe("need", "contact-need-help")} onChange={() => clearError("need")} />
-        <p className="field-help" id="contact-need-help">Ví dụ: mái tôn 200 m² ở Bắc Ninh, tiền điện khoảng 5 triệu mỗi tháng.</p>
+      <div className="form-row">
+        <label htmlFor="contact-phone">Số điện thoại</label>
+        <input id="contact-phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" maxLength={40} readOnly={submitting} aria-invalid={Boolean(errors.phone)} aria-describedby={describe("phone")} onChange={() => clearError("phone")} />
+        {error("phone")}
+      </div>
+      <div className="form-row">
+        <label htmlFor="contact-need">Nhu cầu của bạn</label>
+        <textarea id="contact-need" name="need" rows={5} maxLength={4000} defaultValue={prefill} readOnly={submitting} aria-invalid={Boolean(errors.need)} aria-describedby={describe("need", "contact-need-help")} onChange={() => clearError("need")} />
+        <p id="contact-need-help" className="form-help">Ví dụ: loại mái, quy mô công trình hoặc thiết bị cần tìm hiểu.</p>
         {error("need")}
       </div>
-      {state === "error" ? <p className="field-error" role="alert">{failure} Thử lại hoặc gọi {hotline}.</p> : null}
-      <button className="button-primary justify-self-start" type="submit" disabled={submitting}>
-        {submitting ? "Đang gửi" : "Gửi yêu cầu"}
+      {state === "error" ? <p className="form-message form-error" role="alert">{failure} Thử lại hoặc gọi {hotline}.</p> : null}
+      {state === "success" ? <p className="form-message form-ready" role="status">Đã nhận yêu cầu của bạn. Kỹ thuật viên sẽ gọi lại theo số bạn để lại. Cần gấp, hãy gọi {hotline}.</p> : null}
+      <button className="button-primary" type="submit" disabled={submitting}>
+        {submitting ? "Đang gửi..." : "Gửi yêu cầu"}
       </button>
     </form>
   );

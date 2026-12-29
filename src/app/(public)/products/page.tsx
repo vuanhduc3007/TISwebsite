@@ -25,13 +25,13 @@ export default async function ProductsPage() {
       document={document}
       slots={{
         productCatalog: (section) => !catalog ? (
-          <ProductCatalogState title="Chưa hiển thị được sản phẩm" message={error ?? ""} />
+          <ProductCatalogState variant="error" message={error ?? ""} />
         ) : catalog.products.length === 0 ? (
-          <ProductCatalogState title="Danh mục đang được cập nhật" message="Gửi mã thiết bị bạn cần, TIS sẽ kiểm tra nguồn hàng và báo giá." />
+          <ProductCatalogState variant="empty" message="Danh mục đang được cập nhật. Gửi mã thiết bị bạn cần, TIS sẽ kiểm tra nguồn hàng và báo giá." />
         ) : (
           <ProductCatalog
             products={catalog.products}
-            categories={section.data.showCategoryNav === true ? catalog.links : []}
+            showCategoryNav={section.data.showCategoryNav === true}
             layout={section.variant === "large" ? "large" : "comfortable"}
           />
         )

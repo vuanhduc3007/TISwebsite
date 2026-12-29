@@ -2,7 +2,6 @@
 
 import { usePathname } from "next/navigation";
 import { type ReactNode, useEffect, useRef } from "react";
-import { IconMenu2, IconX } from "@tabler/icons-react";
 
 // A <details> element, so the menu opens before (or without) JavaScript.
 export function MobileMenu({ children }: { children: ReactNode }) {
@@ -22,10 +21,7 @@ export function MobileMenu({ children }: { children: ReactNode }) {
 
   return (
     <details className="mobile-menu" ref={ref}>
-      <summary className="icon-button" aria-label="Mở hoặc đóng menu">
-        <IconMenu2 className="menu-open" size={22} stroke={1.8} aria-hidden="true" />
-        <IconX className="menu-close" size={22} stroke={1.8} aria-hidden="true" />
-      </summary>
+      <summary>Danh mục</summary>
       {children}
     </details>
   );

@@ -118,20 +118,23 @@ SET p.description = b.description, p.specifications = b.specifications,
   and support articles appear without a deploy.
 - Old product addresses (`/products/san-pham-<id>`) redirect permanently to the
   named address. Changing a product slug in the Admin also redirects.
-- Project photos in the denylist of `src/lib/project-image.ts` are illustrations
-  and are never shown. A project without a real photo is a text card; uploading
-  one in the Admin is enough to replace it.
+- `src/lib/project-image.ts` swaps stored pictures that did not fit their
+  project for pictures in `public/images/projects/minh_hoa` (CC0, sources in its
+  README). They are captioned "Ảnh minh họa" and stay out of structured data;
+  uploading a real photo in the Admin replaces them.
+- The visual design is the owner's approved one. New public pages reuse its
+  blocks (blueprint header, content panels, contact band); do not rearrange it.
 
 ## Page builder (`/admin/pages`, owner only)
 
 The customer asked for the owner to change page presentation, not only content.
 Editable areas: theme (accent colour, corner radius), header (logo, menu items,
 hotline, CTA), footer (description, contact lines, Google Maps embed,
-copyright) and the Home, About, Products, Projects and Contact pages.
+copyright) and the Home, About, Solutions (4 pages), Products, Projects and Contact pages.
 
 - A page is an ordered list of blocks from a fixed library (hero, page header,
   cards, stats, text, columns, checklist, image + text, call to action, company
-  info, team, partners). Each block has a few presentation variants and, where
+  info, team, partners, questions). Each block has a few presentation variants and, where
   it makes sense, a background tone (page, light grey, dark, accent) and
   spacing. The product catalogue, project grid and contact form are fixed
   blocks of their pages: they can be moved and restyled but not removed.

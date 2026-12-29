@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { test } from "node:test";
 import { articleNode, breadcrumbNode, faqNode, organizationNode, productNode, serializeJsonLd } from "../src/lib/seo/json-ld.ts";
 import { absoluteUrl, idFromSlug, metaDescription, productPath, projectPath, slugify } from "../src/lib/seo/urls.ts";
-import { coverFirst, toProjectImageUrl } from "../src/lib/project-image.ts";
+import { coverFirst, illustrationCaption, projectPhoto, resolveProjectImages, toProjectImageUrl } from "../src/lib/project-image.ts";
 import { publicSpecSource } from "../src/lib/spec-source.ts";
 
 test("product and project addresses are readable, stable and end with the id", () => {
@@ -64,9 +65,16 @@ test("articles carry a date only when one is known", () => {
   assert.equal(articleNode({ ...base, published: "2025-04-01" }, absoluteUrl).datePublished, "2025-04-01");
 });
 
-test("stock pictures never appear as project photos and the cover is chosen", () => {
-  assert.equal(toProjectImageUrl("/images/projects/cam_an_ninh/1.jpg"), null);
-  assert.equal(toProjectImageUrl("mang_am_thanh/1.jpg"), null);
+test("unsuitable pictures are replaced, labelled as illustrations and kept out of structured data", () => {
+  const camera = toProjectImageUrl("/images/projects/cam_an_ninh/1.jpg");
+  const network = toProjectImageUrl("mang_am_thanh/1.jpg");
+  assert.notEqual(camera, network);
+  for (const url of [camera, network]) {
+    assert.ok(existsSync(new URL(`../public${url}`, import.meta.url)));
+    assert.match(illustrationCaption(url), /^Ảnh minh họa/);
+    assert.equal(projectPhoto([{ id: 1, url, alt: "" }]), undefined);
+  }
+  assert.match(resolveProjectImages([], "me")[0].caption, /^Ảnh minh họa/);
   assert.equal(toProjectImageUrl("nga_tu_dau/1.jpg"), "/images/projects/nga_tu_dau/1.jpg");
   assert.equal(toProjectImageUrl("../secret"), null);
   assert.equal(toProjectImageUrl("javascript:alert(1)"), null);

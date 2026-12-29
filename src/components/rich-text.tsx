@@ -9,7 +9,7 @@ function withLinks(value: string): ReactNode[] {
     if (index % 2 === 0) return part;
     let host: string;
     try { host = new URL(part).hostname.replace(/^www\./, ""); } catch { return part; }
-    return <a key={index} className="text-[var(--accent)] underline underline-offset-4" href={part} rel="noopener">{host}</a>;
+    return <a key={index} className="text-link" href={part} rel="noopener">{host}</a>;
   });
 }
 
