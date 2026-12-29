@@ -30,6 +30,9 @@ export type AdminProduct = RowDataPacket & {
   sort_order: number;
   description: string | null;
   specifications: unknown;
+  // Added by migration 004_verified_specs; absent before it has run.
+  specs_source_url?: string | null;
+  specs_verified_at?: Date | null;
   deleted_at: Date | null;
   updated_at: Date;
 };

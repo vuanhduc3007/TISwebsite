@@ -4,9 +4,11 @@ import { supportTopics } from "@/content/support";
 import { writeAuditLog } from "@/lib/admin/audit";
 import { applyContentMigration, ContentMigrationRefusal, type MigrationConnection } from "@/lib/admin/content-migration";
 import { applyLayoutMigration, LAYOUT_MIGRATION_VERSION, LayoutMigrationRefusal } from "@/lib/admin/layout-migration";
+import { applySpecsMigration, SPECS_MIGRATION_VERSION, SpecsMigrationRefusal, type SpecsMigrationConnection } from "@/lib/admin/specs-migration";
 import { isMaintenanceRequestAuthorized, maintenanceActionValue } from "@/lib/admin/maintenance-token";
 import { hashPassword } from "@/lib/admin/password";
 import { getDatabaseConnectionOptions, getDatabasePool } from "@/lib/db";
+import productSpecs from "../../../../../data/product-specs.json";
 import { RecoveryRefusal, recoverOwnerPassword } from "../../../../../scripts/admin-password-recovery.mjs";
 
 // TEMPORARY maintenance endpoint. It is inert (404) unless the operator sets
@@ -33,7 +35,7 @@ async function readAction(request: Request) {
   }
 }
 
-// Applies every pending additive migration in order (002 then 003); each one
+// Applies every pending additive migration in order (002, 003, 004); each one
 // is a guarded no-op when it was already applied.
 async function migrateContent() {
   const connection = await getDatabasePool().getConnection();
@@ -46,9 +48,13 @@ async function migrateContent() {
     if (layouts.status === "applied") {
       await writeAuditLog({ action: "content_migration", resourceType: "schema", resourceId: LAYOUT_MIGRATION_VERSION }, connection);
     }
-    return respond({ ok: true, ...result, pageLayouts: layouts.status }, 200);
+    const specs = await applySpecsMigration(connection as unknown as SpecsMigrationConnection, productSpecs);
+    if (specs.status === "applied") {
+      await writeAuditLog({ action: "content_migration", resourceType: "schema", resourceId: SPECS_MIGRATION_VERSION, details: { updated: specs.updated, nameChanged: specs.nameChanged, editedInAdmin: specs.editedInAdmin } }, connection);
+    }
+    return respond({ ok: true, ...result, pageLayouts: layouts.status, productSpecs: specs }, 200);
   } catch (error) {
-    if (error instanceof ContentMigrationRefusal || error instanceof LayoutMigrationRefusal) return respond({ ok: false, reason: error.code }, 409);
+    if (error instanceof ContentMigrationRefusal || error instanceof LayoutMigrationRefusal || error instanceof SpecsMigrationRefusal) return respond({ ok: false, reason: error.code }, 409);
     console.error("[maintenance] content migration failed", { code: typeof error === "object" && error && "code" in error ? String(error.code) : "UNKNOWN" });
     return respond({ ok: false, reason: "MIGRATION_FAILED" }, 503);
   } finally {

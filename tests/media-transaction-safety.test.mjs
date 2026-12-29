@@ -81,6 +81,8 @@ function fixture(options = {}) {
           if (query.startsWith("SELECT storage_key FROM project_images")) return [state.images.map(image => ({ storage_key: image.storage_key }))];
           if (query.startsWith("INSERT INTO products")) state.product = { slug: values[0], image_url: values[6], image_storage_key: values[8] };
           else if (query.startsWith("UPDATE products SET slug")) state.product = { slug: values[0], image_url: values[6], image_storage_key: values[8] };
+          // Datasheet check mark: same transaction, never touches the image.
+          else if (query.startsWith("UPDATE products SET specs_source_url=?, specs_verified_at=")) { /* no media effect */ }
           else if (query.startsWith("DELETE FROM products")) state.product = null;
           else if (query.startsWith("INSERT INTO projects")) state.project = { id: 1 };
           else if (query.startsWith("DELETE FROM projects")) { state.project = null; state.images = []; }

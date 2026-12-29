@@ -8,6 +8,7 @@ type ProductInitial = {
   name?: string; slug?: string; categoryId?: number; brand?: string; status?: "draft" | "published";
   sortOrder?: number; description?: string | null; imageAlt?: string | null; imageUrl?: string | null;
   priceAmount?: number | null; priceLabel?: string | null; specifications?: Array<{ label: string; value: string }>;
+  specsVerified?: boolean; specsSourceUrl?: string | null;
 };
 
 type ProductFormAction = (state: ProductActionState, formData: FormData) => Promise<ProductActionState>;
@@ -45,6 +46,9 @@ export function ProductForm({ action, categories, initial = {} }: { action: Prod
           </div>
         ))}
         <button className="admin-button" type="button" onClick={() => setSpecs((current) => [...current, { label: "", value: "" }])}>+ Thêm thông số</button>
+        <label className="admin-checkbox"><input name="specs_verified" type="checkbox" defaultChecked={initial.specsVerified} /><span>Đã đối chiếu datasheet</span></label>
+        <p className="admin-help">Website chỉ hiện mô tả và thông số khi ô này được chọn.</p>
+        <label><span>Link datasheet của nhà sản xuất</span><input name="specs_source_url" type="url" defaultValue={initial.specsSourceUrl ?? ""} maxLength={512} placeholder="https://" /></label>
       </fieldset>
       {state.error ? <p className="admin-error" role="alert">{state.error}</p> : null}
       <div className="admin-actions"><button className="admin-button admin-button-primary" type="submit" disabled={pending}>{pending ? "Đang lưu…" : "Lưu sản phẩm"}</button></div>

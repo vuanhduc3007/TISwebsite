@@ -67,6 +67,15 @@ export function dateValue(value: FormDataEntryValue | null, label: string) {
   return raw;
 }
 
+export function httpsUrlValue(value: FormDataEntryValue | null, label: string) {
+  const raw = optionalText(value, label, 512);
+  if (!raw) return null;
+  let url: URL | null = null;
+  try { url = new URL(raw); } catch { /* reported below */ }
+  if (!url || url.protocol !== "https:") throw new AdminValidationError(`${label} phải là địa chỉ bắt đầu bằng https://.`);
+  return url.toString();
+}
+
 export type SpecificationInput = { label: string; value: string };
 
 export function specificationsValue(value: FormDataEntryValue | null): SpecificationInput[] {

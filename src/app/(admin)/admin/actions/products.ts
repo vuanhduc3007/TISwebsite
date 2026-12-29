@@ -3,12 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { ResultSetHeader, RowDataPacket } from "mysql2";
+import type { PoolConnection } from "mysql2/promise";
 import { getDatabasePool } from "@/lib/db";
 import { writeAuditLog } from "@/lib/admin/audit";
 import { storeImage } from "@/lib/admin/media";
 import { cleanupDetachedMedia, cleanupUncommittedMedia, MEDIA_OUTCOME_UNKNOWN, MediaTransaction } from "@/lib/admin/media-transaction";
 import { requireAdminForMutation } from "@/lib/admin/session";
-import { AdminValidationError, enumValue, friendlyDatabaseError, integerValue, optionalInteger, optionalText, requiredText, slugValue, specificationsValue } from "@/lib/admin/validation";
+import { AdminValidationError, enumValue, friendlyDatabaseError, httpsUrlValue, integerValue, optionalInteger, optionalText, requiredText, slugValue, specificationsValue } from "@/lib/admin/validation";
 
 export type ProductActionState = { error?: string; errorCode?: "SAVE_OUTCOME_UNKNOWN" };
 
@@ -27,8 +28,25 @@ function productInput(formData: FormData) {
     priceAmount,
     priceLabel,
     legacyPrice: priceAmount === null ? priceLabel || "Lien he" : String(priceAmount),
-    specifications: specificationsValue(formData.get("specifications"))
+    specifications: specificationsValue(formData.get("specifications")),
+    specsVerified: formData.get("specs_verified") === "on",
+    specsSourceUrl: httpsUrlValue(formData.get("specs_source_url"), "Link datasheet")
   };
+}
+
+// Runs inside the caller's transaction. Before migration 004 the columns do not
+// exist: saving the product must still work, only the check mark is lost.
+async function saveVerification(connection: PoolConnection, id: number, input: ReturnType<typeof productInput>) {
+  if (input.specsVerified && !input.specifications.length) throw new AdminValidationError("Cần ít nhất một thông số trước khi đánh dấu đã đối chiếu.");
+  try {
+    await connection.execute(
+      `UPDATE products SET specs_source_url=?, specs_verified_at=IF(?, COALESCE(specs_verified_at, CURRENT_TIMESTAMP), NULL) WHERE id=?`,
+      [input.specsSourceUrl, input.specsVerified ? 1 : 0, id]
+    );
+  } catch (error) {
+    if ((error as { code?: unknown })?.code !== "ER_BAD_FIELD_ERROR") throw error;
+    if (input.specsVerified) throw new AdminValidationError("Database chưa chạy bổ sung 004 nên chưa thể đánh dấu đã đối chiếu.");
+  }
 }
 
 export async function createProductAction(_state: ProductActionState, formData: FormData): Promise<ProductActionState> {
@@ -51,6 +69,7 @@ export async function createProductAction(_state: ProductActionState, formData: 
       [input.slug, input.categoryId, input.name, input.legacyPrice, input.priceAmount, input.priceLabel, media?.url ?? null, input.imageAlt, media?.storageKey ?? null, input.brand, input.status, input.sortOrder, input.description, JSON.stringify(input.specifications)]
     );
     createdId = result.insertId;
+    await saveVerification(connection, createdId, input);
     await writeAuditLog({ actorUserId: actor.id, actorEmail: actor.email, action: "create", resourceType: "product", resourceId: createdId, details: { name: input.name, status: input.status } }, connection);
     await transaction.commit();
   } catch (error) {
@@ -97,6 +116,7 @@ export async function updateProductAction(id: number, _state: ProductActionState
       [input.slug, input.categoryId, input.name, input.legacyPrice, input.priceAmount, input.priceLabel, media?.url ?? existing.image_url, input.imageAlt, media?.storageKey ?? existing.image_storage_key, input.brand, input.status, input.sortOrder, input.description, JSON.stringify(input.specifications), id]
     );
     if (result.affectedRows !== 1) throw new AdminValidationError("Không tìm thấy sản phẩm.");
+    await saveVerification(connection, id, input);
     await writeAuditLog({ actorUserId: actor.id, actorEmail: actor.email, action: "update", resourceType: "product", resourceId: id, details: { name: input.name, status: input.status } }, connection);
     await transaction.commit();
   } catch (error) {

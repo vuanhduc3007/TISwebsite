@@ -39,7 +39,7 @@ password must be reset by another owner in `/admin/users`, or the owner changes
 it themselves in `/admin/account` while still logged in. Create a second owner
 account early so this situation does not recur.
 
-## Vibe Host: migrations 002/003 and owner recovery via the temporary endpoint
+## Vibe Host: migrations 002/003/004 and owner recovery via the temporary endpoint
 
 The Vibe Host database has no external connection, so the CLI commands above
 cannot reach it. `POST /api/internal/maintenance` runs the same guarded logic
@@ -83,6 +83,44 @@ draft and published JSON) and `page_layout_revisions` (the last 20 publishes
 per area). It needs 002, is idempotent and records its version last. Until it
 runs, every public page renders the built-in design and `/admin/pages` shows a
 "migration pending" notice.
+
+Migration `004_verified_specs` replaces the machine-guessed product
+descriptions and specifications with the figures in `data/product-specs.json`,
+each compared with a manufacturer document. It needs 003 and runs through the
+same `migrate-content` action. It adds `products.specs_source_url` and
+`products.specs_verified_at`, and `product_specs_backup` with the old values.
+
+- Only products whose id and name both match the file, and that have no
+  `create`/`update` entry in the audit log, are changed. The response lists the
+  skipped ids in `nameChanged` and `editedInAdmin`.
+- The public site shows a description and specifications only when
+  `specs_verified_at` is set. Before 004 has run the pages work and ask the
+  visitor to request the datasheet instead.
+- In `/admin/products`, the "Đã đối chiếu datasheet" box sets or clears that mark.
+- Only links on a manufacturer's own domain are shown to visitors
+  (`src/lib/spec-source.ts`); other sources stay visible in the Admin.
+
+To undo it, run this against the intended database after a backup:
+
+```sql
+UPDATE products p JOIN product_specs_backup b ON b.product_id = p.id
+SET p.description = b.description, p.specifications = b.specifications,
+    p.specs_source_url = NULL, p.specs_verified_at = NULL;
+```
+
+## Search engines and AI answers
+
+- Titles, descriptions and canonical addresses: `src/lib/seo/pages.ts` for the
+  fixed pages, `metadata.ts` for the shared builder.
+- Structured data: `src/lib/seo/json-ld.ts`. It must only repeat what the page
+  shows; a hidden price is never exported.
+- `src/app/sitemap.ts` reads the database on request, so new products, projects
+  and support articles appear without a deploy.
+- Old product addresses (`/products/san-pham-<id>`) redirect permanently to the
+  named address. Changing a product slug in the Admin also redirects.
+- Project photos in the denylist of `src/lib/project-image.ts` are illustrations
+  and are never shown. A project without a real photo is a text card; uploading
+  one in the Admin is enough to replace it.
 
 ## Page builder (`/admin/pages`, owner only)
 
