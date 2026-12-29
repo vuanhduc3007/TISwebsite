@@ -85,7 +85,7 @@ const PAGE_DEFAULTS: Record<PageKey, PageDocument> = {
         eyebrow: "Giải pháp toàn diện",
         title: "Điện mặt trời, Cơ điện và CNTT",
         description: "Công ty TIS tư vấn, thiết kế và thi công giải pháp cho công trình tại Việt Nam từ năm 2013. Bền vững, tối ưu và chuyên nghiệp.",
-        image: "/images/projects/hero_main.jpg",
+        image: "/images/projects/hero_dien_mat_troi.jpg",
         imageAlt: "Hệ thống điện mặt trời",
         overlay: "medium",
         primaryLabel: "Liên hệ ngay",
@@ -361,7 +361,7 @@ export function defaultLayoutDocument(key: LayoutKey): LayoutDocument {
 // Starting content for a section added from the library: realistic sample
 // text the owner replaces, so a new block never renders empty.
 const TEMPLATES: Record<Exclude<SectionType, "productCatalog" | "projectsGrid" | "contactForm">, Omit<Section, "id">> = {
-  hero: { type: "hero", variant: "split", hidden: false, tone: "default", spacing: "normal", data: { eyebrow: "Nhãn ngắn", title: "Tiêu đề nổi bật", description: "Một câu mô tả ngắn cho khách hàng.", image: "/images/projects/hero_main.jpg", imageAlt: "", overlay: "medium", primaryLabel: "Liên hệ ngay", primaryHref: "/contact", secondaryLabel: "", secondaryHref: "" } },
+  hero: { type: "hero", variant: "split", hidden: false, tone: "default", spacing: "normal", data: { eyebrow: "Nhãn ngắn", title: "Tiêu đề nổi bật", description: "Một câu mô tả ngắn cho khách hàng.", image: "/images/projects/hero_dien_mat_troi.jpg", imageAlt: "", overlay: "medium", primaryLabel: "Liên hệ ngay", primaryHref: "/contact", secondaryLabel: "", secondaryHref: "" } },
   pageHeader: { type: "pageHeader", variant: "simple", hidden: false, tone: "default", spacing: "normal", data: { eyebrow: "// Nhãn", title: "Tiêu đề trang", description: "Mô tả ngắn.", signature: "", metricsIntro: "", metrics: [] } },
   cards: { type: "cards", variant: "cards", hidden: false, tone: "default", spacing: "normal", data: { title: "Tiêu đề khối", description: "", columns: "3", items: pillarCards.map((card) => ({ ...card, subtitle: "" })) } },
   stats: { type: "stats", variant: "panels", hidden: false, tone: "default", spacing: "normal", data: { title: "Con số nổi bật", description: "", items: [{ value: "10+", label: "Năm kinh nghiệm" }, { value: "100+", label: "Công trình" }, { value: "50+", label: "Nhân sự" }] } },
